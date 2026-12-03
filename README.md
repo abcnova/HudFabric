@@ -11,11 +11,22 @@ counter, and a movable in-game note board.
 
 [Download on Modrinth](https://modrinth.com/mod/hudfabric) ·
 [Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/hudfabric) ·
-[HudFabric 1.0.9 release](https://github.com/abcnova/HudFabric/releases/tag/v1.0.9) ·
+[HudFabric 1.1.0-SNAPSHOT Beta](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0-SNAPSHOT) ·
 [Source code](https://github.com/abcnova/HudFabric) ·
 [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
 ## Highlights
+
+**1.1.0-SNAPSHOT is a beta build.** Features and compatibility may change before
+the stable 1.1.0 release. Back up your Minecraft configuration before testing.
+
+- Redesigned, responsive HUD editor with local named HUD profiles
+- Privacy-safe JSON settings import/export and share codes that exclude server details and personal notes
+- Pixel-art crosshair editor with local image import, plus an optional building-reference image HUD
+- New Coordinates/Biome readouts, configurable HUD modules, optional quick-toggle keys, and expanded CPS/keystrokes
+- Nine grouped snapshot JARs cover 17 Minecraft targets from 1.21 through 26.3
+
+See the [1.1.0-SNAPSHOT changelog](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0-SNAPSHOT) for the full feature list.
 
 - Movable and scalable HUD modules
 - Reset controls for individual modules, the crosshair, extra settings, and the full configuration
@@ -43,28 +54,25 @@ counter, and a movable in-game note board.
 
 ## Supported Minecraft versions
 
-All nine artifacts are published as version 1.0.9.
+All nine artifacts are **1.1.0-SNAPSHOT beta builds**. The suffix distinguishes this pre-release from the later stable 1.1.0 release.
 
 | Minecraft versions | Release artifact |
 | --- | --- |
-| 1.21–1.21.1 | `HudFabric-1.0.9-1.21-1.21.1.jar` |
-| 1.21.2–1.21.5 | `HudFabric-1.0.9-2-1.21.2-1.21.5.jar` |
-| 1.21.6–1.21.7 | `HudFabric-1.0.9-3-1.21.6-1.21.7.jar` |
-| 1.21.8 | `HudFabric-1.0.9-4-1.21.8.jar` |
-| 1.21.9–1.21.10 | `HudFabric-1.0.9-5-1.21.9-1.21.10.jar` |
-| 1.21.11 | `HudFabric-1.0.9-6-1.21.11.jar` |
-| 26.1–26.1.2 | `HudFabric-1.0.9-7-26.1-26.1.2.jar` |
-| 26.2 | `HudFabric-1.0.9-8-26.2.jar` |
-| 26.3 | `HudFabric-1.0.9-9-26.3.jar` |
+| 1.21–1.21.1 | `HudFabric-1.1.0-1-SNAPSHOT-1.21-1.21.1.jar` |
+| 1.21.2–1.21.5 | `HudFabric-1.1.0-2-SNAPSHOT-1.21.2-1.21.5.jar` |
+| 1.21.6–1.21.7 | `HudFabric-1.1.0-3-SNAPSHOT-1.21.6-1.21.7.jar` |
+| 1.21.8 | `HudFabric-1.1.0-4-SNAPSHOT-1.21.8.jar` |
+| 1.21.9–1.21.10 | `HudFabric-1.1.0-5-SNAPSHOT-1.21.9-1.21.10.jar` |
+| 1.21.11 | `HudFabric-1.1.0-6-SNAPSHOT-1.21.11.jar` |
+| 26.1–26.1.2 | `HudFabric-1.1.0-7-SNAPSHOT-26.1-26.1.2.jar` |
+| 26.2 | `HudFabric-1.1.0-8-SNAPSHOT-26.2.jar` |
+| 26.3 | `HudFabric-1.1.0-9-SNAPSHOT-26.3.jar` |
 
 ## Source layout
 
 - `versions/` – version-specific source projects for every supported game version
-- `artifacts/1.0.9` – current grouped release JARs
-- `publishing/jar-matrix-1.0.9.md` – current compatibility and verification notes
-- `history` – privacy-safe archives, resources, and reconstructed Java source
-  for 1.0.0 through 1.0.3
-
+- `artifacts/1.1.0-SNAPSHOT` – current grouped beta snapshot JARs
+- `publishing/jar-matrix-1.1.0-SNAPSHOT.md` – compatibility and package verification notes
 ## Building
 
 Use Java 21 for Minecraft 1.21.11 and Java 25 for Minecraft 26.x. Run the

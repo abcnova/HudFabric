@@ -1,9 +1,15 @@
 package dev.nova.hudfabric.render;
 
 import dev.nova.hudfabric.HudFabricClient;
+import dev.nova.hudfabric.NoteBoardLayout;
+import dev.nova.hudfabric.CompassHeading;
 import dev.nova.hudfabric.JumpResetTiming;
 import dev.nova.hudfabric.config.HudFabricConfig;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -11,6 +17,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
@@ -28,13 +35,15 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
 public final class HudFabricRenderer {
+    private static final Map<String, EffectDurationState> EFFECT_DURATIONS = new HashMap<>();
     private HudFabricRenderer() {
     }
 
     public static void render(GuiGraphicsExtractor context, DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
         HudFabricConfig config = HudFabricClient.config;
-        if (client.gui.hud.isHidden() || config == null) {
+        if (client.gui.hud.isHidden() || config == null || (config.hideHudInScreens && client.gui.screen() != null)
+                || client.gui.screen() instanceof dev.nova.hudfabric.gui.HudFabricConfigScreen) { // the editor draws its own previews
             return;
         }
 
@@ -62,6 +71,7 @@ public final class HudFabricRenderer {
         if (config.crosshairMode != HudFabricConfig.CROSSHAIR_VANILLA && client.gui.screen() == null && client.options.getCameraType().isFirstPerson()) {
             renderCrosshair(context, config, context.guiWidth(), context.guiHeight());
         }
+        ReferenceImageOverlay.render(context, config);
     }
 
     private static void renderStats(GuiGraphicsExtractor context, Minecraft client, HudFabricConfig config) {
@@ -74,56 +84,130 @@ public final class HudFabricRenderer {
             }
         }
 
-        String fps = client.getFps() + " FPS";
-        String latency = ping + " ms";
-        int width = 82;
-        int height = 32;
-
         context.pose().pushMatrix();
         context.pose().translate(config.statsX, config.statsY);
         context.pose().scale(config.statsScale, config.statsScale);
-        fillSoftRect(context, 0, 0, width, height, config.statsRadius, config.statsBackground);
-        context.text(textRenderer, fps, 8, 5, config.statsText);
-        context.text(textRenderer, latency, 8, 18, config.statsText);
+        drawStats(context, textRenderer, config, client.getFps(), ping);
         context.pose().popMatrix();
     }
 
+    public static void drawStats(GuiGraphicsExtractor context, Font font, HudFabricConfig config, int fps, int ping) {
+        HudUi.panel(context, 82, 32, config.statsRadius, config.statsBackground, config.statsAccent);
+        boolean both = config.statsDisplayMode == 0;
+        if (config.statsDisplayMode != 2) drawPair(context, font, "FPS", Integer.toString(fps), 82, both ? 6 : 12, config.statsText, config.statsText);
+        if (config.statsDisplayMode != 1) drawPair(context, font, "Ping", ping + " ms", 82, both ? 18 : 12, config.statsText, HudUi.pingColor(ping));
+    }
+
+    private static void drawPair(GuiGraphicsExtractor context, Font font, String label, String value, int width, int y, int labelColor, int valueColor) {
+        context.text(font, label, 8, y, HudUi.muted(labelColor));
+        context.text(font, value, width - 7 - font.width(value), y, valueColor);
+    }
+
     private static void renderCps(GuiGraphicsExtractor context, Font font, HudFabricConfig config) {
-        String value = "L " + HudFabricClient.leftCps() + "   •   R " + HudFabricClient.rightCps();
+        String left = "L " + HudFabricClient.leftCps();
+        String right = "R " + HudFabricClient.rightCps();
+        String value = config.cpsDisplayMode == 1 ? left : config.cpsDisplayMode == 2 ? right : left + "   •   " + right;
+        if (config.cpsShowKeystrokes) {
+            var keys = Minecraft.getInstance().options;
+            KeystrokeAnimation.update(keys.keyUp.isDown(), keys.keyLeft.isDown(), keys.keyDown.isDown(),
+                    keys.keyRight.isDown(), keys.keyJump.isDown(), keys.keyAttack.isDown(), keys.keyUse.isDown());
+            int width = Math.max(104, config.cpsWidth);
+            int cell = (width - 20) / 3;
+            context.pose().pushMatrix();
+            context.pose().translate(config.cpsX, config.cpsY);
+            context.pose().scale(config.cpsScale, config.cpsScale);
+            HudUi.panel(context, width, 90, config.cpsRadius, config.cpsBackground, 0);
+            renderKey(context, font, config, "W", 0, 10 + cell + 2, 6, cell, 18);
+            renderKey(context, font, config, "A", 1, 8, 26, cell, 18);
+            renderKey(context, font, config, "S", 2, 10 + cell, 26, cell, 18);
+            renderKey(context, font, config, "D", 3, 12 + cell * 2, 26, cell, 18);
+            renderKey(context, font, config, "SPACE", 4, 8, 46, width - 16, 18);
+            if (config.cpsDisplayMode == 0) {
+                int half = (width - 18) / 2;
+                renderKey(context, font, config, left, 5, 8, 66, half, 18);
+                renderKey(context, font, config, right, 6, 10 + half, 66, half, 18);
+            } else {
+                renderKey(context, font, config, value, config.cpsDisplayMode == 1 ? 5 : 6, 8, 66, width - 16, 18);
+            }
+            context.pose().popMatrix();
+            return;
+        }
+
         int width = Math.max(config.cpsWidth, font.width(value) + 20);
         context.pose().pushMatrix();
         context.pose().translate(config.cpsX, config.cpsY);
         context.pose().scale(config.cpsScale, config.cpsScale);
-        fillSoftRect(context, 0, 0, width, 22, config.cpsRadius, config.cpsBackground);
-        context.text(font, value, (width - font.width(value)) / 2, 7, config.cpsText);
+        drawCps(context, font, config, width, HudFabricClient.leftCps(), HudFabricClient.rightCps());
         context.pose().popMatrix();
     }
 
+    public static void drawCps(GuiGraphicsExtractor context, Font font, HudFabricConfig config, int width, int left, int right) {
+        HudUi.panel(context, width, 22, config.cpsRadius, config.cpsBackground, HudUi.CYAN);
+        int parts = config.cpsDisplayMode == 0 ? 2 : 1, cell = width / parts;
+        for (int i = 0; i < parts; i++) {
+            boolean isLeft = parts == 2 ? i == 0 : config.cpsDisplayMode == 1;
+            String label = isLeft ? "L" : "R", value = Integer.toString(isLeft ? left : right);
+            int start = i * cell + (cell - font.width(label) - 5 - font.width(value)) / 2;
+            context.text(font, label, start, 7, HudUi.muted(config.cpsText));
+            context.text(font, value, start + font.width(label) + 5, 7, config.cpsText);
+        }
+        if (parts == 2) context.fill(cell, 6, cell + 1, 16, 0x30FFFFFF);
+    }
+
+    private static void renderKey(GuiGraphicsExtractor context, Font font, HudFabricConfig config,
+                                  String label, int index, int x, int y, int width, int height) {
+        drawKey(context, font, config, label, x, y, width, height,
+                KeystrokeAnimation.color(index, config.cpsKeyIdleColor, config.cpsKeyPressedColor));
+    }
+
+    public static void drawKey(GuiGraphicsExtractor context, Font font, HudFabricConfig config,
+                               String label, int x, int y, int width, int height, int color) {
+        int radius = Math.min(config.cpsRadius, 4);
+        HudUi.round(context, x, y, width, height, radius, color);
+        HudUi.outline(context, x, y, width, height, radius, 0x38FFFFFF);
+        context.fill(x + radius, y + height - 1, x + width - radius, y + height, 0x60000000);
+        context.text(font, label, x + (width - font.width(label)) / 2, y + 5, config.cpsText);
+    }
+
     private static void renderInventoryCounters(GuiGraphicsExtractor context, Font font, HudFabricConfig config) {
+        Player player = Minecraft.getInstance().player;
+        boolean showArrow = !config.inventoryCountersHideArrowWithoutBow || player == null
+                || isRanged(player.getMainHandItem()) || isRanged(player.getOffhandItem());
+        int panelWidth = showArrow ? 106 : 52;
         int x = config.inventoryCountersX;
         int y = config.inventoryCountersY;
         context.pose().pushMatrix();
         context.pose().translate(x, y);
         context.pose().scale(config.inventoryCountersScale, config.inventoryCountersScale);
-        fillSoftRect(context, 0, 0, 106, 24, 5, 0xB80A1020);
-        context.item(new ItemStack(Items.TOTEM_OF_UNDYING), 4, 4);
-        context.text(font, Integer.toString(HudFabricClient.totalTotems()), 25, 8, 0xFFEAF0FF);
-        ItemStack arrow = HudFabricClient.activeArrow();
-        if (!arrow.isEmpty()) {
-            context.item(arrow, 56, 4);
-            context.text(font, Integer.toString(HudFabricClient.activeArrowCount()), 77, 8, 0xFFEAF0FF);
-        } else {
-            context.text(font, "—", 60, 8, 0xFF9DA8C3);
-        }
+        drawCounters(context, font, panelWidth, HudFabricClient.totalTotems(), HudFabricClient.activeArrow(), HudFabricClient.activeArrowCount());
         context.pose().popMatrix();
+    }
+
+    /** Real inventory slots with the amount next to them: green from 6, amber at 4 and 5, red up to 3. */
+    public static void drawCounters(GuiGraphicsExtractor context, Font font, int width, int totems, ItemStack arrow, int arrows) {
+        HudUi.panel(context, width, 24, 4, 0xC80A1020, 0);
+        drawCounter(context, font, 3, new ItemStack(Items.TOTEM_OF_UNDYING), totems);
+        if (width > 52) drawCounter(context, font, 55, arrow.isEmpty() ? new ItemStack(Items.ARROW) : arrow, arrow.isEmpty() ? 0 : arrows);
+    }
+
+    private static void drawCounter(GuiGraphicsExtractor context, Font font, int x, ItemStack stack, int count) {
+        HudUi.slot(context, x, 3);
+        context.item(stack, x + 1, 4);
+        String value = Integer.toString(count);
+        context.text(font, value, x + 34 - font.width(value) / 2, 8, HudUi.countColor(count));
+    }
+
+    private static boolean isRanged(ItemStack stack) {
+        return stack.getItem() == Items.BOW || stack.getItem() == Items.CROSSBOW;
     }
 
     private static void renderNoteBoard(GuiGraphicsExtractor context, Font font, HudFabricConfig config) {
         String note = config.noteBoardText == null ? "" : config.noteBoardText;
-        String[] lines = note.split("\\n", -1);
+        String[] source = note.split("\\n", -1);
         int width = 180;
-        for (String line : lines) width = Math.max(width, Math.min(320, font.width(line) + 30));
-        int height = Math.max(56, 44 + Math.min(5, lines.length) * 12);
+        for (String line : source) width = Math.max(width, Math.min(320, font.width(line) + 30));
+        List<String> lines = NoteBoardLayout.lines(note, width - 30, font::width, font);
+        int height = NoteBoardLayout.height(lines);
         context.pose().pushMatrix();
         context.pose().translate(config.noteBoardX, config.noteBoardY);
         context.pose().scale(config.noteBoardScale, config.noteBoardScale);
@@ -144,14 +228,14 @@ public final class HudFabricRenderer {
         context.fill(width / 2 - 2, 7, width / 2 + 2, 11, 0xFF7D211B);
         context.fill(width / 2 - 1, 7, width / 2 + 1, 9, 0xFFE35D44);
         String title = Component.translatable("hudfabric.module.note_board").getString();
-        context.text(font, title, 15, 14, 0xFF56351F);
+        context.text(font, title, 15, 14, 0xFF56351F, false);
         if (note.isBlank()) {
-            context.text(font, Component.translatable("hudfabric.note.empty").getString(), 15, 31, 0xFF806C55);
+            context.text(font, Component.translatable("hudfabric.note.empty").getString(), 15, 31, 0xFF806C55, false);
         } else {
-            for (int i = 0; i < Math.min(5, lines.length); i++) {
+            for (int i = 0; i < lines.size(); i++) {
                 int lineY = 31 + i * 12;
                 context.fill(14, lineY + 10, width - 14, lineY + 11, 0x557B6547);
-                context.text(font, trimToWidth(font, lines[i], width - 30), 15, lineY, 0xFF3D3023);
+                context.text(font, lines.get(i), 15, lineY, 0xFF3D3023, false);
             }
         }
         context.pose().popMatrix();
@@ -163,7 +247,15 @@ public final class HudFabricRenderer {
         int w = Math.max(config.jumpResetWidth, font.width(line) + 20); int x = config.jumpResetMode == 0 ? (context.guiWidth() - font.width(line)) / 2 : config.jumpResetX; int y = config.jumpResetMode == 0 ? context.guiHeight() / 2 - 38 : config.jumpResetY;
         context.pose().pushMatrix(); context.pose().translate(x, y); context.pose().scale(config.jumpResetScale, config.jumpResetScale);
         int color = result == JumpResetTiming.Result.PERFECT ? 0xFF65E58A : result == JumpResetTiming.Result.EARLY || result == JumpResetTiming.Result.LATE ? 0xFFFFC857 : 0xFFFF647C;
-        if (config.jumpResetMode == 1) { fillSoftRect(context, 0, 0, w, 24, config.jumpResetRadius, config.jumpResetBackground); context.text(font, line, (w - font.width(line)) / 2, 8, config.jumpResetText); } else context.text(font, line, 0, 0, color); context.pose().popMatrix();
+        if (config.jumpResetMode == 1) { HudUi.panel(context, w, 24, config.jumpResetRadius, config.jumpResetBackground, color); context.text(font, line, (w - font.width(line)) / 2, 8, config.jumpResetText); } else context.text(font, line, 0, 0, color); context.pose().popMatrix();
+    }
+
+    private static String formatWorldTime(long ticks) {
+        int minutes = (int) (Math.floorMod(ticks, 24_000L) * 1_440L / 24_000L);
+        int clockMinutes = (minutes + 360) % 1_440;
+        int hour = clockMinutes / 60;
+        int minute = clockMinutes % 60;
+        return (hour < 10 ? "0" : "") + hour + ":" + (minute < 10 ? "0" : "") + minute;
     }
 
     private static void renderCoords(GuiGraphicsExtractor context, Minecraft client, HudFabricConfig config) {
@@ -173,34 +265,51 @@ public final class HudFabricRenderer {
         BlockPos pos = client.player.blockPosition();
         String biome = "unknown";
         try {
-            String key = client.level.getBiome(pos).unwrapKey().map(Object::toString).orElse("unknown");
+            String key = client.level.getBiome(pos).unwrapKey().map(value -> value.identifier().getPath()).orElse("unknown");
             biome = cleanName(resourcePath(key));
         } catch (RuntimeException ignored) {
         }
 
-        List<String> lines = List.of("X: " + pos.getX(), "Y: " + pos.getY(), "Z: " + pos.getZ(), "Biome: " + biome);
-        renderTextPanel(context, client.font, config.coordsX, config.coordsY, config.coordsScale, config.coordsWidth, config.coordsRadius, config.coordsBackground, config.coordsText, lines);
+        List<String> lines = new ArrayList<>(7);
+
+        if (config.coordsShowX) lines.add("X: " + pos.getX());
+
+        if (config.coordsShowY) lines.add("Y: " + pos.getY());
+
+        if (config.coordsShowZ) lines.add("Z: " + pos.getZ());
+
+        if (config.coordsShowBiome) lines.add("Biome: " + biome);
+        if (config.coordsShowLight) {
+            int blockLight = client.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos);
+            int skyLight = client.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos);
+            lines.add(Component.translatable("hudfabric.coords.light", blockLight, skyLight).getString());
+        }
+        if (config.coordsShowTime) lines.add(Component.translatable("hudfabric.coords.time", formatWorldTime(client.level.getDefaultClockTime())).getString());
+        if (config.coordsShowDirection) lines.add(Component.translatable("hudfabric.coords.direction", Component.translatable(CompassHeading.translationKey(client.player.getYRot()))).getString());
+        if (!lines.isEmpty()) renderTextPanel(context, client.font, config.coordsX, config.coordsY, config.coordsScale, Math.max(config.coordsWidth, (config.coordsShowLight || config.coordsShowTime) ? 116 : 92), config.coordsRadius, config.coordsBackground, config.coordsText, lines);
     }
 
     private static void renderEffects(GuiGraphicsExtractor context, Minecraft client, HudFabricConfig config) {
         if (client.player == null || client.player.getActiveEffects().isEmpty()) {
+            EFFECT_DURATIONS.clear();
             return;
         }
         List<EffectLine> lines = new ArrayList<>();
+        Set<String> activeEffects = new HashSet<>();
         for (MobEffectInstance effect : client.player.getActiveEffects()) {
             if (lines.size() >= 6) {
                 break;
             }
             String name = Component.translatable(effect.getDescriptionId()).getString();
             if (effect.getAmplifier() > 0) {
-                name += " " + (effect.getAmplifier() + 1);
+                name += " " + roman(effect.getAmplifier() + 1);
             }
             int color = 0xFF000000 | (effect.getEffect().value().getColor() & 0x00FFFFFF);
-            String texturePath = effect.getEffect().unwrapKey()
-                    .map(key -> EffectTexturePath.fromPath(resourcePath(key.toString())))
-                    .orElse("");
-            lines.add(new EffectLine(name, formatDuration(effect.getDuration()), color, texturePath));
+            activeEffects.add(name);
+            float progress = durationProgress(name, effect.getDuration());
+            lines.add(new EffectLine(name, formatDuration(effect.getDuration()), color, Hud.getMobEffectSprite(effect.getEffect()), progress, effect.getDuration()));
         }
+        EFFECT_DURATIONS.keySet().removeIf(key -> !activeEffects.contains(key));
         renderEffectsPanel(context, client.font, config, lines);
     }
 
@@ -212,25 +321,26 @@ public final class HudFabricRenderer {
             List<ItemStack> armor = new ArrayList<>();
             armor.add(client.player.getItemBySlot(EquipmentSlot.HEAD)); armor.add(client.player.getItemBySlot(EquipmentSlot.CHEST));
             armor.add(client.player.getItemBySlot(EquipmentSlot.LEGS)); armor.add(client.player.getItemBySlot(EquipmentSlot.FEET));
-            if (armor.stream().anyMatch(s -> !s.isEmpty() && s.isDamageableItem())) renderEquipmentHotbar(context, client.font, config, armor);
+            if (armor.stream().anyMatch(s -> !s.isEmpty() && s.isDamageableItem() && (!config.equipmentHideUndamaged || s.getDamageValue() > 0))) renderEquipmentHotbar(context, client.font, config, armor);
             return;
         }
         List<ItemStack> lines = new ArrayList<>();
-        addDurability(lines, client.player.getMainHandItem());
-        addDurability(lines, client.player.getItemBySlot(EquipmentSlot.HEAD));
-        addDurability(lines, client.player.getItemBySlot(EquipmentSlot.CHEST));
-        addDurability(lines, client.player.getItemBySlot(EquipmentSlot.LEGS));
-        addDurability(lines, client.player.getItemBySlot(EquipmentSlot.FEET));
+        addDurability(lines, config.equipmentHideUndamaged, client.player.getMainHandItem());
+        addDurability(lines, config.equipmentHideUndamaged, client.player.getItemBySlot(EquipmentSlot.HEAD));
+        addDurability(lines, config.equipmentHideUndamaged, client.player.getItemBySlot(EquipmentSlot.CHEST));
+        addDurability(lines, config.equipmentHideUndamaged, client.player.getItemBySlot(EquipmentSlot.LEGS));
+        addDurability(lines, config.equipmentHideUndamaged, client.player.getItemBySlot(EquipmentSlot.FEET));
         if (lines.isEmpty()) {
             return;
         }
         renderEquipmentPanel(context, client.font, config, lines);
     }
 
-    private static void addDurability(List<ItemStack> lines, ItemStack stack) {
+    private static void addDurability(List<ItemStack> lines, boolean hideUndamaged, ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.isDamageableItem()) {
             return;
         }
+        if (hideUndamaged && stack.getDamageValue() == 0) return;
         lines.add(stack);
     }
 
@@ -277,27 +387,67 @@ public final class HudFabricRenderer {
         context.blitSprite(RenderPipelines.GUI_TEXTURED, hotbar, 182, 22, 20, 0, x, y, 20, 22, 0xFFFFFFFF);
     }
 
+    private static String roman(int level) {
+        String[] values = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+        return level > 0 && level < values.length ? values[level] : Integer.toString(level);
+    }
+
+    /** Sample effects for the editor, drawn exactly like the live panel. */
+    public static void previewEffects(GuiGraphicsExtractor context, Font font, HudFabricConfig config) {
+        List<EffectLine> lines = new ArrayList<>();
+        var samples = List.of(net.minecraft.world.effect.MobEffects.HASTE, net.minecraft.world.effect.MobEffects.SPEED, net.minecraft.world.effect.MobEffects.STRENGTH);
+        int[] ticks = {1680, 420, 160};
+        for (int i = 0; i < ticks.length; i++) {
+            var effect = samples.get(i);
+            lines.add(new EffectLine(effect.value().getDisplayName().getString(), formatDuration(ticks[i]), 0xFF000000 | effect.value().getColor() & 0xFFFFFF, Hud.getMobEffectSprite(effect), ticks[i] / 1800.0f, ticks[i]));
+        }
+        renderEffectsPanel(context, font, config, lines);
+    }
+
+    /** Sample equipment for the editor, drawn exactly like the live panel. */
+    public static void previewEquipment(GuiGraphicsExtractor context, Font font, HudFabricConfig config) {
+        if (!HudUi.itemsReady()) {
+            context.pose().pushMatrix();
+            context.pose().translate(config.equipmentX, config.equipmentY);
+            context.pose().scale(config.equipmentScale, config.equipmentScale);
+            HudUi.panel(context, config.equipmentWidth, 96, config.equipmentRadius, config.equipmentBackground, HudUi.CYAN);
+            context.pose().popMatrix();
+            return;
+        }
+        List<ItemStack> stacks = new ArrayList<>();
+        var items = List.of(Items.DIAMOND_SWORD, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS);
+        float[] used = {0.1f, 0.25f, 0.5f, 0.8f};
+        for (int i = 0; i < used.length; i++) {
+            ItemStack stack = new ItemStack(items.get(i));
+            stack.setDamageValue(Math.round(stack.getMaxDamage() * used[i]));
+            stacks.add(stack);
+        }
+        renderEquipmentPanel(context, font, config, stacks);
+    }
+
     private static void renderEffectsPanel(GuiGraphicsExtractor context, Font textRenderer, HudFabricConfig config, List<EffectLine> lines) {
         int width = config.effectsWidth;
         for (EffectLine line : lines) {
             width = Math.max(width, textRenderer.width(line.name) + textRenderer.width(line.duration) + 48);
         }
         width = Math.max(110, width);
-        int rowHeight = 22;
+        int rowHeight = config.effectsDurationBars ? 26 : 22;
         int height = 8 + lines.size() * rowHeight;
         context.pose().pushMatrix();
         context.pose().translate(config.effectsX, config.effectsY);
         context.pose().scale(config.effectsScale, config.effectsScale);
-        fillSoftRect(context, 0, 0, width, height, config.effectsRadius, config.effectsBackground);
+        HudUi.panel(context, width, height, config.effectsRadius, config.effectsBackground, HudUi.VIOLET);
         int y = 6;
         for (EffectLine line : lines) {
-            fillSoftRect(context, 7, y - 1, 18, 18, Math.min(5, config.effectsRadius), 0x66000000);
-            if (!line.texturePath.isBlank()) {
-                context.blit(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace(line.texturePath), 8, y, 0.0f, 0.0f, 18, 18, 18, 18);
-            }
+            HudUi.round(context, 7, y - 1, 20, 20, 3, 0x70000000);
+            HudUi.outline(context, 7, y - 1, 20, 20, 3, HudUi.withAlpha(line.color, 0xA0));
+            context.blitSprite(RenderPipelines.GUI_TEXTURED, line.icon, 8, y, 18, 18);
             context.text(textRenderer, line.name, 31, y + 1, config.effectsText);
-            int tx = width - textRenderer.width(line.duration) - 8;
-            context.text(textRenderer, line.duration, tx, y + 10, 0xFFB8C0D4);
+            context.text(textRenderer, line.duration, 31, y + 11, line.ticks < 0 || line.ticks >= 600 ? HudUi.muted(config.effectsText) : line.ticks >= 200 ? HudUi.AMBER : HudUi.RED);
+            if (config.effectsDurationBars) {
+                int barWidth = Math.max(0, width - 38);
+                HudUi.bar(context, 31, y + 21, barWidth, 3, line.progress, line.color);
+            }
             y += rowHeight;
         }
         context.pose().popMatrix();
@@ -310,24 +460,26 @@ public final class HudFabricRenderer {
         context.pose().pushMatrix();
         context.pose().translate(config.equipmentX, config.equipmentY);
         context.pose().scale(config.equipmentScale, config.equipmentScale);
-        fillSoftRect(context, 0, 0, width, height, config.equipmentRadius, config.equipmentBackground);
+        HudUi.panel(context, width, height, config.equipmentRadius, config.equipmentBackground, HudUi.CYAN);
         int y = 6;
         for (ItemStack stack : stacks) {
-            context.item(stack, 7, y - 1);
+            HudUi.slot(context, 7, y - 1);
+            context.item(stack, 8, y);
             int max = stack.getMaxDamage();
             int left = Math.max(0, max - stack.getDamageValue());
             String label = left + "/" + max;
             context.text(textRenderer, label, 30, y + 1, config.equipmentText);
             int barW = Math.max(52, width - 42);
-            int filled = Math.round(barW * (left / (float) Math.max(1, max)));
-            context.fill(30, y + 13, 30 + barW, y + 16, 0x99000000);
-            context.fill(30, y + 13, 30 + filled, y + 16, durabilityColor(left / (float) Math.max(1, max)));
+            float fraction = left / (float) Math.max(1, max);
+            String percent = Math.round(fraction * 100) + "%";
+            if (30 + textRenderer.width(label) + 6 + textRenderer.width(percent) <= 30 + barW) context.text(textRenderer, percent, 30 + barW - textRenderer.width(percent), y + 1, durabilityColor(fraction));
+            HudUi.bar(context, 30, y + 12, barW, 4, fraction, durabilityColor(fraction));
             y += rowHeight;
         }
         context.pose().popMatrix();
     }
 
-    private static void renderTextPanel(GuiGraphicsExtractor context, Font textRenderer, int x, int y, float scale, int preferredWidth, int radius, int background, int textColor, List<String> lines) {
+    public static void renderTextPanel(GuiGraphicsExtractor context, Font textRenderer, int x, int y, float scale, int preferredWidth, int radius, int background, int textColor, List<String> lines) {
         if (lines.isEmpty()) {
             return;
         }
@@ -340,10 +492,16 @@ public final class HudFabricRenderer {
         context.pose().pushMatrix();
         context.pose().translate(x, y);
         context.pose().scale(scale, scale);
-        fillSoftRect(context, 0, 0, width, height, radius, background);
+        HudUi.panel(context, width, height, radius, background, HudUi.CYAN);
         int lineY = 5;
         for (String line : lines) {
-            context.text(textRenderer, line, 8, lineY, textColor);
+            int colon = line.indexOf(':');
+            if (colon > 0) {
+                String label = line.substring(0, colon);
+                int labelColor = label.equals("X") ? 0xFFFF7B7B : label.equals("Y") ? 0xFF7BE38B : label.equals("Z") ? 0xFF7BB4FF : HudUi.muted(textColor);
+                context.text(textRenderer, label, 8, lineY, labelColor);
+                context.text(textRenderer, line.substring(colon + 1).strip(), 8 + textRenderer.width(label) + 5, lineY, textColor);
+            } else context.text(textRenderer, line, 8, lineY, textColor);
             lineY += 11;
         }
         context.pose().popMatrix();
@@ -351,12 +509,12 @@ public final class HudFabricRenderer {
 
     private static int durabilityColor(float fraction) {
         if (fraction > 0.65f) {
-            return 0xFF55FF7A;
+            return HudUi.GREEN;
         }
         if (fraction > 0.3f) {
-            return 0xFFFFD45A;
+            return HudUi.AMBER;
         }
-        return 0xFFFF5C5C;
+        return HudUi.RED;
     }
 
     private static void renderScoreboard(GuiGraphicsExtractor context, Minecraft client, HudFabricConfig config) {
@@ -380,31 +538,33 @@ public final class HudFabricRenderer {
         }
 
         Component title = cleanScoreboardTitle(objective.getDisplayName());
-        int width = Math.max(config.scoreboardWidth, textRenderer.width(title) + 20);
+        int availableWidth = Math.max(48, Math.round((context.guiWidth() - config.scoreboardX - 4) / Math.max(0.5f, config.scoreboardScale)));
+        int width = Math.min(availableWidth, Math.max(config.scoreboardWidth, textRenderer.width(title) + 20));
         int titleHeight = 18;
         int rowHeight = 11;
-        int rows = Math.min(30, entries.size());
+        int rows = Math.min(config.scoreboardMaxRows, entries.size());
         for (int i = 0; i < rows; i++) {
             PlayerScoreEntry entry = entries.get(i);
             Component line = entry.display() == null ? PlayerTeam.formatNameForTeam(scoreboard.getPlayersTeam(entry.owner()), Component.literal(entry.owner())) : entry.display();
-            width = Math.min(420, Math.max(width, textRenderer.width(line) + 18));
+            width = Math.min(availableWidth, Math.max(width, textRenderer.width(line) + 18));
         }
         int height = titleHeight + rows * rowHeight + 6;
 
         context.pose().pushMatrix();
         context.pose().translate(config.scoreboardX, config.scoreboardY);
         context.pose().scale(config.scoreboardScale, config.scoreboardScale);
-        fillSoftRect(context, 0, 0, width, height, config.scoreboardRadius, config.scoreboardBackground);
+        drawBoard(context, config, width, height);
 
-        int titleX = Mth.clamp((width - textRenderer.width(title)) / 2, 8, width - 8);
-        context.text(textRenderer, title, titleX, 5, config.scoreboardTitle);
+        Component visibleTitle = trimComponentToWidth(textRenderer, title, width - 16);
+        int titleX = Mth.clamp((width - textRenderer.width(visibleTitle)) / 2, 8, width - 8);
+        context.text(textRenderer, visibleTitle, titleX, 5, config.scoreboardTitle);
 
         int y = titleHeight;
         for (int i = 0; i < rows; i++) {
             PlayerScoreEntry entry = entries.get(i);
             Component line = entry.display() == null ? PlayerTeam.formatNameForTeam(scoreboard.getPlayersTeam(entry.owner()), Component.literal(entry.owner())) : entry.display();
             if (config.scoreboardServerColors) {
-                context.text(textRenderer, line, 9, y, config.scoreboardText);
+                context.text(textRenderer, trimComponentToWidth(textRenderer, line, width - 18), 9, y, config.scoreboardText);
             } else {
                 context.text(textRenderer, trimToWidth(textRenderer, line.getString(), width - 18), 9, y, config.scoreboardText);
             }
@@ -414,18 +574,26 @@ public final class HudFabricRenderer {
         context.pose().popMatrix();
     }
 
+    public static void drawBoard(GuiGraphicsExtractor context, HudFabricConfig config, int width, int height) {
+        HudUi.panel(context, width, height, config.scoreboardRadius, config.scoreboardBackground, 0);
+        if (config.scoreboardBackground >>> 24 == 0) return;
+        int pad = Math.max(1, config.scoreboardRadius);
+        context.fill(pad, 1, width - pad, 15, 0x28000000);
+        context.fill(6, 15, width - 6, 16, HudUi.withAlpha(config.scoreboardAccent, 0xC0));
+    }
+
     private static Component cleanScoreboardTitle(Component original) {
         String originalText = original.getString();
         String cleaned = originalText.codePoints()
-                .filter(cp -> Character.getType(cp) != Character.PRIVATE_USE && cp != 0xFFFD)
+                .filter(cp -> cp != 0xFFFD)
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString()
-                .replaceFirst("\\s+[\\p{So}\\p{Sm}\\p{Sk}]+\\s*$", "").stripTrailing();
+                .stripTrailing();
         if (cleaned.equals(originalText)) return original;
         net.minecraft.network.chat.MutableComponent result = Component.empty();
         int[] written = {0};
         original.visit((style, segment) -> {
             String filtered = segment.codePoints()
-                    .filter(cp -> Character.getType(cp) != Character.PRIVATE_USE && cp != 0xFFFD)
+                    .filter(cp -> cp != 0xFFFD)
                     .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
             int count = Math.min(filtered.length(), cleaned.length() - written[0]);
             if (count > 0) {
@@ -437,7 +605,33 @@ public final class HudFabricRenderer {
         return result;
     }
 
+    private static Component trimComponentToWidth(Font font, Component value, int maxWidth) {
+        if (font.width(value) <= maxWidth) return value;
+        net.minecraft.network.chat.MutableComponent result = Component.empty();
+        int[] remaining = {Math.max(8, maxWidth)};
+        value.visit((style, segment) -> {
+            if (remaining[0] <= 0) return java.util.Optional.empty();
+            String part = font.width(segment) <= remaining[0] ? segment : trimToWidth(font, segment, remaining[0]);
+            if (!part.isEmpty()) { result.append(Component.literal(part).withStyle(style)); remaining[0] -= font.width(part); }
+            return java.util.Optional.<Void>empty();
+        }, net.minecraft.network.chat.Style.EMPTY);
+        return result;
+    }
+
+    public static void drawCrosshairPreview(GuiGraphicsExtractor context, HudFabricConfig config, int x, int y) { renderCrosshair(context, config, x * 2, y * 2); }
+
     private static void renderCrosshair(GuiGraphicsExtractor context, HudFabricConfig config, int width, int height) {
+        if (config.crosshairMode == HudFabricConfig.CROSSHAIR_PIXELS) {
+            int cell = Math.max(1, config.crosshairSize / 4);
+            int left = width / 2 - 8 * cell, top = height / 2 - 8 * cell;
+            for (int y = 0; y < 17; y++) for (int x = 0; x < 17; x++) {
+                int color = config.crosshairPixel(x, y); if ((color >>> 24) == 0) continue;
+                int x0 = left + x * cell, y0 = top + y * cell;
+                if (config.crosshairOutline) context.fill(x0 - config.crosshairOutlineThickness, y0 - config.crosshairOutlineThickness, x0 + cell + config.crosshairOutlineThickness, y0 + cell + config.crosshairOutlineThickness, config.crosshairOutlineColor);
+                context.fill(x0, y0, x0 + cell, y0 + cell, color);
+            }
+            return;
+        }
         if (config.crosshairOutline && config.crosshairMode != HudFabricConfig.CROSSHAIR_VANILLA) {
             drawCrosshair(context, config, width / 2, height / 2,
                     config.crosshairThickness + config.crosshairOutlineThickness * 2,
@@ -518,21 +712,25 @@ public final class HudFabricRenderer {
         return String.format(java.util.Locale.ROOT, "%d:%02d", minutes, secs);
     }
 
-    private record EffectLine(String name, String duration, int color, String texturePath) {
+    private record EffectLine(String name, String duration, int color, Identifier icon, float progress, int ticks) {
     }
 
-    private static void fillSoftRect(GuiGraphicsExtractor context, int x, int y, int width, int height, int radius, int color) {
-        int r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
-        if (r <= 1) {
-            context.fill(x, y, x + width, y + height, color);
-            return;
+    private static float durationProgress(String key, int duration) {
+        if (duration < 0) return 0.0f;
+        EffectDurationState state = EFFECT_DURATIONS.get(key);
+        if (state == null || duration > state.lastDuration + 1) {
+            state = new EffectDurationState(duration, duration);
+            EFFECT_DURATIONS.put(key, state);
         }
-        context.fill(x + r, y, x + width - r, y + height, color);
-        context.fill(x, y + r, x + width, y + height - r, color);
-        for (int i = 0; i < r; i++) {
-            int inset = Math.max(0, r - i - 1);
-            context.fill(x + inset, y + i, x + width - inset, y + i + 1, color);
-            context.fill(x + inset, y + height - i - 1, x + width - inset, y + height - i, color);
-        }
+        state.lastDuration = duration;
+        return Math.max(0.0f, Math.min(1.0f, duration / (float) Math.max(1, state.totalDuration)));
     }
+
+    private static final class EffectDurationState {
+        private final int totalDuration;
+        private int lastDuration;
+        private EffectDurationState(int totalDuration, int lastDuration) { this.totalDuration = totalDuration; this.lastDuration = lastDuration; }
+    }
+
+
 }

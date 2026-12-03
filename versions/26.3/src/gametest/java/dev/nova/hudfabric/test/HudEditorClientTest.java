@@ -2,10 +2,13 @@ package dev.nova.hudfabric.test;
 
 import dev.nova.hudfabric.HudFabricClient;
 import dev.nova.hudfabric.gui.HudFabricConfigScreen;
+import dev.nova.hudfabric.gui.HudFabricProfilesScreen;
+import dev.nova.hudfabric.config.HudFabricModuleProfiles;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.KeyMapping;
 
 @SuppressWarnings("UnstableApiUsage")
 public final class HudEditorClientTest implements FabricClientGameTest {
@@ -33,6 +36,35 @@ public final class HudEditorClientTest implements FabricClientGameTest {
         context.setScreen(() -> new HudFabricConfigScreen(null, true));
         context.waitForScreen(HudFabricConfigScreen.class);
         context.takeScreenshot("hudfabric-settings-overview");
+        context.setScreen(() -> new HudFabricProfilesScreen(new HudFabricConfigScreen(null, true)));
+        context.waitForScreen(HudFabricProfilesScreen.class);
+        context.takeScreenshot("hudfabric-profiles-overview");
+        context.runOnClient(client -> {
+            int registeredKeys = 0;
+            for (java.lang.reflect.Field field : HudFabricClient.class.getDeclaredFields()) {
+                if (field.getType() != KeyMapping.class) continue;
+                field.setAccessible(true);
+                try {
+                    if (field.get(null) == null) throw new AssertionError("HudFabric keybinding was not registered: " + field.getName());
+                } catch (IllegalAccessException exception) {
+                    throw new AssertionError("Could not inspect HudFabric keybindings", exception);
+                }
+                registeredKeys++;
+            }
+            if (registeredKeys != 12) throw new AssertionError("Expected 12 HudFabric keybindings, found " + registeredKeys);
+            for (String module : HudFabricModuleProfiles.modules()) {
+                HudFabricModuleProfiles.save(module, "Snapshot Smoke", true);
+                String saved = HudFabricClient.config.namedModuleProfiles.get(module + "::Snapshot Smoke");
+                if (saved == null || saved.contains("\"settings\":{}")) {
+                    throw new AssertionError("Module profile did not capture settings: " + module);
+                }
+                if (module.equals("note_board") && saved.contains("noteBoardText")) {
+                    throw new AssertionError("Module profile included private Note Board text");
+                }
+                HudFabricModuleProfiles.load(module, "Snapshot Smoke");
+                HudFabricModuleProfiles.delete(module, "Snapshot Smoke");
+            }
+        });
         context.setScreen(TitleScreen::new);
     }
 }

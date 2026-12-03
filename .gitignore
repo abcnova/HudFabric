@@ -8,3 +8,8 @@ logs/
 crash-reports/
 config/hudfabric.json
 *.pending.jar
+*.log
+/config/
+/history/
+/verification/
+/artifacts/*.zip

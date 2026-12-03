@@ -4,10 +4,12 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "InGameHudMixin",
+    "ConnectScreenMixin",
     "InventoryEffectsMixin",
     "LivingEntityMixin",
     "MouseMixin",
-    "WorldRendererMixin"
+    "WorldRendererMixin",
+    "KeyMappingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

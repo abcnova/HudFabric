@@ -1,48 +1,24 @@
 # HudFabric
 
-HudFabric is a clean, client-side HUD editor for Minecraft Fabric. Move, scale,
-and style useful HUD modules directly in-game—no server installation required.
+**HudFabric 1.1.0-SNAPSHOT is a beta build.** Try the new client-side Fabric HUD editor and customizable HUD modules. This is a pre-release; features and compatibility may change before stable 1.1.0. Back up your Minecraft configuration before testing.
 
-[Source code](https://github.com/abcnova/HudFabric) ·
-[HudFabric 1.0.9 release](https://github.com/abcnova/HudFabric/releases/tag/v1.0.9) ·
-[Report an issue](https://github.com/abcnova/HudFabric/issues)
+[GitHub source](https://github.com/abcnova/HudFabric) · [1.1.0-SNAPSHOT beta release](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0-SNAPSHOT) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
-## Modules
+## Highlights in 1.1.0-SNAPSHOT
 
-- Custom scoreboard with server formatting support
-- FPS and ping display
-- Coordinates and biome
-- Potion effects with icons and accurate remaining time
-- Armor and tool durability in panel or vanilla hotbar style
-- Left/right CPS counter
-- Jump Reset Indicator for PvP timing practice
-- Configurable crosshair, Crosshair Indicator, and block outline
-
-## Highlights in 1.0.9
-
-- Prevent effects HUD crashes when a modded status-effect registry path contains characters Minecraft rejects; the invalid icon is skipped while its name and duration remain visible.
-
-## Highlights in 1.0.8
-
-- Share HUD settings with a privacy-safe copy/paste code; server profiles and server addresses stay local
-- Move the pause-menu HUD Editor button with its pencil control or the configurable Right Alt key
-- Use the vanilla hotbar slot sprite for independent armor widgets, including resource-pack slot textures
-- Keep module reset controls and the familiar compact editor layout
-- Use the redesigned personal note board with a Minecraft-style wood frame, cork backing, pinned paper, and ruled writing lines
-- Drag HUD modules on Minecraft 26.3 with SDL3-correct left mouse-button handling; the 26.3 client regression test verifies module movement
+- Redesigned, responsive settings editor with local named HUD profiles.
+- Import and export validated local JSON settings, or share settings codes. Server addresses/profiles and personal Note Board text stay local and are excluded from shared presets.
+- Draw and customize a pixel-art crosshair; import PNG, JPG, GIF (first frame), or BMP images locally.
+- Add an optional building-reference image to the HUD. Imported image data remains in the local client configuration.
+- Extend Coordinates/Biome with optional world-time, light, direction, and independently selectable rows.
+- Expand CPS with optional WASD/Space keystrokes, pressed-state colors, and display controls.
+- Use nine optional, unbound quick toggles for HUD modules; configure them in Minecraft Controls.
+- Improve profile editing, Note Board navigation, screen-aware HUD visibility, config migration, and compact-window layouts.
 
 ## Compatibility
 
-Nine grouped builds cover Minecraft 1.21 through 1.21.11 and 26.1 through 26.3.
-Match the downloaded JAR to the Minecraft version range shown in its filename.
+Nine grouped JARs cover 17 Minecraft targets from 1.21 through 1.21.11 and 26.1 through 26.3. Choose the file matching your Minecraft version. Fabric Loader and Fabric API are required. Mod Menu is optional. Use Java 21 for Minecraft 1.21.x and Java 25 for Minecraft 26.x.
 
-Requirements: Fabric Loader, Fabric API, Java 21 for 1.21.11, and Java 25 for
-26.x. Mod Menu is optional.
+## License and languages
 
-The note board is local to your client and is not shared with other players.
-
-## Languages
-
-English, German, French, and Spanish are included.
-
-HudFabric is open source under the MIT License.
+HudFabric is open source under the MIT License. English, German, French, and Spanish are included; other Minecraft languages use the English fallback.

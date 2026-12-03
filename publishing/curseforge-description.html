@@ -1,33 +1,18 @@
 <h1>HudFabric</h1>
-<p>HudFabric is a clean, client-side HUD editor for Minecraft Fabric. Move, scale, and style useful HUD modules directly in-game—no server installation required.</p>
-<p><a href="https://github.com/abcnova/HudFabric">Source code</a> · <a href="https://github.com/abcnova/HudFabric/releases/tag/v1.0.9">HudFabric 1.0.9 release</a> · <a href="https://github.com/abcnova/HudFabric/issues">Report an issue</a></p>
-<h2>Modules</h2>
+<p><strong>HudFabric 1.1.0-SNAPSHOT is a beta build.</strong> Try the new client-side Fabric HUD editor and customizable HUD modules. This is a pre-release; features and compatibility may change before stable 1.1.0. Back up your Minecraft configuration before testing.</p>
+<p><a href="https://github.com/abcnova/HudFabric">GitHub source</a> · <a href="https://github.com/abcnova/HudFabric/releases/tag/v1.1.0-SNAPSHOT">1.1.0-SNAPSHOT beta release</a> · <a href="https://github.com/abcnova/HudFabric/issues">Report an issue</a></p>
+<h2>Highlights in 1.1.0-SNAPSHOT</h2>
 <ul>
-  <li>Custom scoreboard with server formatting support</li>
-  <li>FPS and ping display</li>
-  <li>Coordinates and biome</li>
-  <li>Potion effects with icons and accurate remaining time</li>
-  <li>Armor and tool durability in panel or vanilla hotbar style</li>
-  <li>Left/right CPS counter</li>
-  <li>Jump Reset Indicator for PvP timing practice</li>
-  <li>Configurable crosshair, Crosshair Indicator, and block outline</li>
-</ul>
-<h2>Highlights in 1.0.9</h2>
-<ul>
-  <li>Prevent effects HUD crashes when a modded status-effect registry path contains characters Minecraft rejects; the invalid icon is skipped while its name and duration remain visible.</li>
-</ul>
-<h2>Highlights in 1.0.8</h2>
-<ul>
-  <li>Share HUD settings with a privacy-safe copy/paste code; server profiles and addresses stay local</li>
-  <li>Move the pause-menu HUD Editor button with its pencil control or configurable Right Alt key</li>
-  <li>Use the vanilla hotbar slot sprite for independent armor widgets, including resource-pack slot textures</li>
-  <li>Keep module reset controls and the familiar compact editor layout</li>
-  <li>Use a redesigned personal note board with a Minecraft-style wood frame, cork backing, pinned paper, and ruled writing lines</li>
-  <li>Drag HUD modules on Minecraft 26.3 with SDL3-correct left-button handling; the 26.3 client regression test verifies module movement</li>
+  <li>Redesigned, responsive settings editor with local named HUD profiles.</li>
+  <li>Import and export validated local JSON settings, or share settings codes. Server addresses/profiles and personal Note Board text stay local and are excluded from shared presets.</li>
+  <li>Draw and customize a pixel-art crosshair; import PNG, JPG, GIF (first frame), or BMP images locally.</li>
+  <li>Add an optional building-reference image to the HUD. Imported image data remains in the local client configuration.</li>
+  <li>Extend Coordinates/Biome with optional world-time, light, direction, and independently selectable rows.</li>
+  <li>Expand CPS with optional WASD/Space keystrokes, pressed-state colors, and display controls.</li>
+  <li>Use nine optional, unbound quick toggles for HUD modules; configure them in Minecraft Controls.</li>
+  <li>Improve profile editing, Note Board navigation, screen-aware HUD visibility, config migration, and compact-window layouts.</li>
 </ul>
 <h2>Compatibility</h2>
-<p>Nine grouped builds cover Minecraft 1.21 through 1.21.11 and 26.1 through 26.3. Match the downloaded JAR to the Minecraft version range shown in its filename.</p>
-<p>Requires Fabric Loader and Fabric API. Use Java 21 for 1.21.11 and Java 25 for 26.x. Mod Menu is optional.</p>
-<p>The note board is local to your client and is not shared with other players.</p>
-<h2>Languages</h2>
-<p>English, German, French, and Spanish are included. HudFabric is open source under the MIT License.</p>
+<p>Nine grouped JARs cover 17 Minecraft targets from 1.21 through 1.21.11 and 26.1 through 26.3. Choose the file matching your Minecraft version. Fabric Loader and Fabric API are required. Mod Menu is optional. Use Java 21 for Minecraft 1.21.x and Java 25 for Minecraft 26.x.</p>
+<h2>License and languages</h2>
+<p>HudFabric is open source under the MIT License. English, German, French, and Spanish are included; other Minecraft languages use the English fallback.</p>

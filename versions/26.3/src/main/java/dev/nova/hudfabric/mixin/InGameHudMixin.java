@@ -9,10 +9,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
+import java.util.Collection;
+import java.util.List;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Hud.class)
@@ -47,10 +51,11 @@ public abstract class InGameHudMixin {
         }
     }
 
-    @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
-    private void hudfabric$hideVanillaEffects(GuiGraphicsExtractor context, DeltaTracker tickCounter, CallbackInfo ci) {
+    @ModifyVariable(method = "extractEffects", at = @At(value = "STORE"), ordinal = 0)
+    private Collection<MobEffectInstance> hudfabric$hideVanillaEffects(Collection<MobEffectInstance> effects) {
         if (HudFabricClient.config != null && HudFabricClient.config.effectsEnabled && HudFabricClient.config.hideVanillaEffects) {
-            ci.cancel();
+            return List.of();
         }
+        return effects;
     }
 }

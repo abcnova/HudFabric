@@ -50,6 +50,15 @@ public final class HudFabricClient implements ClientModInitializer {
     private static KeyMapping openConfigKey;
     private static KeyMapping editNoteBoardKey;
     private static KeyMapping moveHudEditorKey;
+    private static KeyMapping toggleScoreboardKey;
+    private static KeyMapping toggleStatsKey;
+    private static KeyMapping toggleCoordsKey;
+    private static KeyMapping toggleEffectsKey;
+    private static KeyMapping toggleEquipmentKey;
+    private static KeyMapping toggleCpsKey;
+    private static KeyMapping toggleCountersKey;
+    private static KeyMapping toggleNotesKey;
+    private static KeyMapping toggleJumpResetKey;
     private static boolean repositionHudEditor;
     private static boolean draggingHudEditor;
     private static int dragOffsetX;
@@ -65,6 +74,8 @@ public final class HudFabricClient implements ClientModInitializer {
     private static ServerData lastServer;
     private static Button reconnectButton;
     private static int reconnectTicks;
+    private static int reconnectAttempts;
+    private static boolean reconnectInProgress;
     private static long jumpResetHitNanos, jumpResetLastJumpNanos;
     private static int jumpResetLastHurtTime, jumpResetDelta = Integer.MIN_VALUE, jumpResetVisibleTicks;
     private static long jumpResetLastPlayerAttackNanos;
@@ -88,6 +99,15 @@ public final class HudFabricClient implements ClientModInitializer {
                 "key.hudfabric.move_hud_editor", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_ALT,
                 HUD_KEY_CATEGORY
         ));
+        toggleScoreboardKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_scoreboard", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleStatsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_stats", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleCoordsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_coords", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleEffectsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_effects", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleEquipmentKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_equipment", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleCpsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_cps", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleCountersKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_counters", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleNotesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_notes", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
+        toggleJumpResetKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.hudfabric.toggle_jump_reset", InputConstants.Type.KEYSYM, -1, HUD_KEY_CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             updateCps();
@@ -95,7 +115,7 @@ public final class HudFabricClient implements ClientModInitializer {
             updateReconnect(client);
             updateInventoryCounters(client);
             updateArmorWarning(client);
-            if (client.getCurrentServer() != null) lastServer = client.getCurrentServer();
+
             updateServerProfile(client);
             while (openConfigKey.consumeClick()) {
                 openConfigScreen(client.screen);
@@ -105,6 +125,15 @@ public final class HudFabricClient implements ClientModInitializer {
                     client.setScreen(new NoteBoardScreen(null));
                 }
             }
+            while (toggleScoreboardKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(0); }
+            while (toggleStatsKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(1); }
+            while (toggleCoordsKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(2); }
+            while (toggleEffectsKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(3); }
+            while (toggleEquipmentKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(4); }
+            while (toggleCpsKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(5); }
+            while (toggleCountersKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(6); }
+            while (toggleNotesKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(7); }
+            while (toggleJumpResetKey.consumeClick()) { if (client.player != null && client.screen == null) toggleModule(8); }
             if (config != null && config.autoRespawn && client.screen instanceof DeathScreen && client.player != null) {
                 deathScreenTicks++;
                 if (deathScreenTicks >= config.autoRespawnDelayTicks) {
@@ -160,8 +189,8 @@ public final class HudFabricClient implements ClientModInitializer {
             }
 
             if (screen instanceof DisconnectedScreen && lastServer != null) {
-                reconnectTicks = Math.max(20, config.autoReconnectDelaySeconds * 20);
-                reconnectButton = Button.builder(reconnectText(), button -> reconnect(client)).bounds(scaledWidth / 2 - 100, scaledHeight - 52, 200, 20).build();
+                reconnectTicks = reconnectAttempts < config.autoReconnectMaxAttempts ? reconnectDelayTicks() : -1;
+                reconnectButton = Button.builder(reconnectText(), button -> reconnect(client, false)).bounds(scaledWidth / 2 - 100, scaledHeight - 52, 200, 20).build();
                 Screens.getWidgets(screen).add(reconnectButton);
             }
         });
@@ -171,11 +200,31 @@ public final class HudFabricClient implements ClientModInitializer {
         if (!(client.screen instanceof DisconnectedScreen) || reconnectButton == null) return;
         if (config.autoReconnect && reconnectTicks > 0) reconnectTicks--;
         reconnectButton.setMessage(reconnectText());
-        if (config.autoReconnect && reconnectTicks == 0) { reconnectTicks = -1; reconnect(client); }
+        if (config.autoReconnect && reconnectTicks == 0) {
+            reconnectTicks = -1;
+            if (reconnectAttempts < config.autoReconnectMaxAttempts) reconnect(client, true);
+        }
     }
-    private static Component reconnectText() { return config != null && config.autoReconnect && reconnectTicks > 0 ? Component.literal("Reconnect (" + ((reconnectTicks + 19) / 20) + "s)") : Component.literal("Reconnect now"); }
-    private static void reconnect(Minecraft client) {
-        if (lastServer != null) ConnectScreen.startConnecting(new JoinMultiplayerScreen(new TitleScreen()), client, ServerAddress.parseString(lastServer.ip), lastServer, false, null);
+    private static Component reconnectText() { return config != null && config.autoReconnect && reconnectTicks > 0 ? Component.translatable("hudfabric.reconnect.countdown", (reconnectTicks + 19) / 20) : Component.translatable("hudfabric.reconnect.now"); }
+    private static int reconnectDelayTicks() {
+        int delay = config.autoReconnectDelaySeconds;
+        if (config.autoReconnectBackoff) delay = Math.min(60, delay * (1 << Math.min(reconnectAttempts, 4)));
+        return Math.max(20, delay * 20);
+    }
+
+    private static void reconnect(Minecraft client, boolean automatic) {
+        if (lastServer == null) return;
+        if (automatic) reconnectAttempts++; else reconnectAttempts = 0;
+        reconnectInProgress = automatic;
+        try {
+            ConnectScreen.startConnecting(new JoinMultiplayerScreen(new TitleScreen()), client, ServerAddress.parseString(lastServer.ip), lastServer, false, null);
+        } finally { reconnectInProgress = false; }
+    }
+
+    public static void captureServer(ServerData server) {
+        if (server == null) return;
+        lastServer = server;
+        if (!reconnectInProgress) reconnectAttempts = 0;
     }
 
     private static void updateInventoryCounters(Minecraft client) {
@@ -271,9 +320,39 @@ if (offhand.getItem() instanceof ArrowItem) activeArrow = offhand.copy();
         Minecraft.getInstance().setScreen(new NoteBoardScreen(parent));
     }
 
-    public static String exportSettingsShareCode() { Map<String,String> keys=new LinkedHashMap<>(); keys.put("openEditor",openConfigKey.saveString()); keys.put("moveEditorButton",moveHudEditorKey.saveString()); keys.put("editNoteBoard",editNoteBoardKey.saveString()); return HudFabricShareCode.encode(config,keys); }
-    public static void importSettingsShareCode(String code) { Map<String,String> keys=HudFabricShareCode.decodeAndApply(code,config); applyKey(openConfigKey,keys.get("openEditor")); applyKey(moveHudEditorKey,keys.get("moveEditorButton")); applyKey(editNoteBoardKey,keys.get("editNoteBoard")); Minecraft.getInstance().options.save(); saveActiveServerProfile(); }
+    private static void toggleModule(int module) {
+        switch (module) {
+            case 0 -> config.scoreboardEnabled = !config.scoreboardEnabled;
+            case 1 -> config.statsEnabled = !config.statsEnabled;
+            case 2 -> config.coordsEnabled = !config.coordsEnabled;
+            case 3 -> config.effectsEnabled = !config.effectsEnabled;
+            case 4 -> config.equipmentEnabled = !config.equipmentEnabled;
+            case 5 -> config.cpsEnabled = !config.cpsEnabled;
+            case 6 -> config.inventoryCountersEnabled = !config.inventoryCountersEnabled;
+            case 7 -> config.noteBoardEnabled = !config.noteBoardEnabled;
+            case 8 -> config.jumpResetEnabled = !config.jumpResetEnabled;
+            default -> { return; }
+        }
+        config.save();
+        saveActiveServerProfile();
+    }
+
+    public static String exportSettingsShareCode() { Map<String,String> keys=new LinkedHashMap<>(); keys.put("openEditor",openConfigKey.saveString()); keys.put("moveEditorButton",moveHudEditorKey.saveString()); keys.put("editNoteBoard",editNoteBoardKey.saveString()); keys.put("toggle_scoreboard", toggleScoreboardKey.saveString()); keys.put("toggle_stats", toggleStatsKey.saveString()); keys.put("toggle_coords", toggleCoordsKey.saveString()); keys.put("toggle_effects", toggleEffectsKey.saveString()); keys.put("toggle_equipment", toggleEquipmentKey.saveString()); keys.put("toggle_cps", toggleCpsKey.saveString()); keys.put("toggle_counters", toggleCountersKey.saveString()); keys.put("toggle_notes", toggleNotesKey.saveString()); keys.put("toggle_jump_reset", toggleJumpResetKey.saveString()); return HudFabricShareCode.encode(config,keys); }
+    public static void importSettingsShareCode(String code) { Map<String,String> keys=HudFabricShareCode.decodeAndApply(code,config); applyKey(openConfigKey,keys.get("openEditor")); applyKey(moveHudEditorKey,keys.get("moveEditorButton")); applyKey(editNoteBoardKey,keys.get("editNoteBoard")); applyKey(toggleScoreboardKey, keys.get("toggle_scoreboard")); applyKey(toggleStatsKey, keys.get("toggle_stats")); applyKey(toggleCoordsKey, keys.get("toggle_coords")); applyKey(toggleEffectsKey, keys.get("toggle_effects")); applyKey(toggleEquipmentKey, keys.get("toggle_equipment")); applyKey(toggleCpsKey, keys.get("toggle_cps")); applyKey(toggleCountersKey, keys.get("toggle_counters")); applyKey(toggleNotesKey, keys.get("toggle_notes")); applyKey(toggleJumpResetKey, keys.get("toggle_jump_reset")); Minecraft.getInstance().options.save(); saveActiveServerProfile(); }
     private static void applyKey(KeyMapping mapping,String value) { if(value!=null&&!value.isBlank()) mapping.setKey(InputConstants.getKey(value)); }
+
+    public static String exportSettingsLocalJson() {
+        return HudFabricShareCode.encodeLocalJson(config, exportSettingsShareCode());
+    }
+
+    public static void importSettingsLocalJson(String json) {
+        Map<String, String> keys = HudFabricShareCode.decodeLocalJsonAndApply(json, config);
+        applyKey(openConfigKey, keys.get("openEditor"));
+        applyKey(moveHudEditorKey, keys.get("moveEditorButton"));
+        applyKey(editNoteBoardKey, keys.get("editNoteBoard"));
+        applyKey(toggleScoreboardKey, keys.get("toggle_scoreboard")); applyKey(toggleStatsKey, keys.get("toggle_stats")); applyKey(toggleCoordsKey, keys.get("toggle_coords")); applyKey(toggleEffectsKey, keys.get("toggle_effects")); applyKey(toggleEquipmentKey, keys.get("toggle_equipment")); applyKey(toggleCpsKey, keys.get("toggle_cps")); applyKey(toggleCountersKey, keys.get("toggle_counters")); applyKey(toggleNotesKey, keys.get("toggle_notes")); applyKey(toggleJumpResetKey, keys.get("toggle_jump_reset")); Minecraft.getInstance().options.save();
+        saveActiveServerProfile();
+    }
 
     public static void saveActiveServerProfile() {
         if (config != null && activeServerKey != null && !activeServerKey.isBlank()) {
@@ -281,6 +360,8 @@ if (offhand.getItem() instanceof ArrowItem) activeArrow = offhand.copy();
             config.save();
         }
     }
+
+    public static String activeServerKey() { return activeServerKey == null ? "" : activeServerKey; }
 
     private static void updateServerProfile(Minecraft client) {
         if (config == null) {
@@ -295,6 +376,9 @@ if (offhand.getItem() instanceof ArrowItem) activeArrow = offhand.copy();
             activeServerKey = key;
             if (!activeServerKey.isBlank()) {
                 config.applyProfile(activeServerKey);
+                config.recordServerVisit(activeServerKey);
+                dev.nova.hudfabric.config.HudFabricProfiles.loadBound(activeServerKey);
+                reconnectAttempts = 0;
                 config.saveActiveProfile(activeServerKey);
                 config.save();
             }

@@ -44,8 +44,8 @@ public abstract class InGameHudMixin {
                 && client.currentScreen == null
                 && client.options.getPerspective().isFirstPerson()
                 && client.targetedEntity instanceof PlayerEntity) {
-            context.drawTexture(Identifier.of("hudfabric", "crosshair_indicator"),
-                    (context.getScaledWindowWidth() - 15) / 2, (context.getScaledWindowHeight() - 15) / 2, 0.0f, 0.0f, 15, 15, 15, 15);
+            context.drawGuiTexture(Identifier.of("hudfabric", "crosshair_indicator"),
+                    (context.getScaledWindowWidth() - 15) / 2, (context.getScaledWindowHeight() - 15) / 2, 15, 15);
         }
     }
 

@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(StatusEffectsDisplay.class)
 public abstract class InventoryEffectsMixin {
-    @Inject(method = "drawStatusEffects", at = @At("HEAD"), cancellable = true)
-    private void hudfabric$hideInventoryEffects(DrawContext context, int mouseX, int mouseY, CallbackInfo ci) {
+    @Inject(method = "drawStatusEffects(Lnet/minecraft/client/gui/DrawContext;IIF)V", at = @At("HEAD"), cancellable = true)
+    private void hudfabric$hideInventoryEffects(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (HudFabricClient.config != null && HudFabricClient.config.effectsEnabled && HudFabricClient.config.hideVanillaEffects) {
             ci.cancel();
         }

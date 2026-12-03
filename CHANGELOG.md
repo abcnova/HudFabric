@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.0-SNAPSHOT (Beta)
+
+This is a pre-release build of HudFabric 1.1.0. It is published as a beta snapshot for testing; compatibility, configuration, and features may change before stable 1.1.0. Back up your Minecraft configuration before installing. The same changelog applies to all nine grouped JARs; choose the file matching your Minecraft version.
+
+### Editor and profiles
+
+- Redesigned the HUD editor with responsive navigation, rounded surfaces, clearer controls, and layouts for compact windows.
+- Added local named full-HUD and per-module profiles with create, save, load, duplicate, rename, and confirmed delete actions. Profile settings can include module size and position.
+- Added validated local JSON settings import/export and share codes. Shared presets exclude server addresses/profiles, active profile selection, private Note Board text, and local image data.
+- Added a 17×17 pixel-art crosshair editor with paint/erase, size and outline controls, and local PNG/JPG/GIF/BMP import. GIF imports use the first frame; source paths are not saved.
+- Added an optional building-reference image HUD. Imported image data remains in the local client configuration and can be positioned and resized in-game.
+
+### HUD features and fixes
+
+- Coordinates/Biome can show independently selected X, Y, Z, and biome rows, optional eight-way direction, block/sky light, and world time.
+- Expanded CPS with optional WASD/Space keystrokes, pressed-state colors, independent FPS/Ping selection, and left/right CPS display controls.
+- Added nine optional, initially unbound keybindings for quick HUD-module toggles.
+- Added optional Smart Hide for undamaged equipment and inactive arrows, plus a setting to hide HudFabric overlays while screens are open.
+- Improved effect-duration bars, scoreboard row limits, resource-pack glyph handling, screen-fit text, Auto Reconnect retry/backoff, and default settings for new server profiles.
+- Improved the personal Note Board's narrow-window layout, row navigation, translated hints, and preservation of in-progress edits.
+- Made image selection use the operating system's native file dialog and improved profile, color-picker, crosshair, and compact-screen navigation.
+
+### Compatibility and data
+
+- Migrates settings from 1.0.9 and saves configuration with safer validation, temporary-file replacement, and backups for malformed local settings.
+- Includes English, German, French, and Spanish translations across the maintained targets. Other Minecraft languages use HudFabric's English fallback.
+- Includes nine grouped JARs for 17 Minecraft targets, 1.21 through 1.21.11 and 26.1 through 26.3. Match the filename to your Minecraft version.
+
+### Links
+
+[GitHub source](https://github.com/abcnova/HudFabric) · [Snapshot release](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0-SNAPSHOT) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
+
 ## 1.0.9
 
 HudFabric 1.0.9 fixes effects HUD crashes caused by invalid characters in modded status-effect icon paths. The invalid icon is skipped while the effect name and duration remain visible. The fix is included in all nine builds for Minecraft 1.21–1.21.11 and 26.1–26.3. [Source code](https://github.com/abcnova/HudFabric) · [GitHub release 1.0.9](https://github.com/abcnova/HudFabric/releases/tag/v1.0.9) · [Report an issue](https://github.com/abcnova/HudFabric/issues).

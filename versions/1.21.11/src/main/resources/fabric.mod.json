@@ -3,7 +3,7 @@
   "id": "hudfabric",
   "version": "${version}",
   "name": "HudFabric",
-  "description": "Client-side Fabric HUD editor with custom scoreboard, crosshair, FPS, ping, ESC menu access, keybind, and Mod Menu configuration.",
+  "description": "Client-side Fabric HUD editor with movable modules, a custom crosshair, HUD profiles, local settings import/export, and server-specific layouts.",
   "authors": [
     "ABC_Nova"
   ],
@@ -29,5 +29,19 @@
   },
   "suggests": {
     "modmenu": ">=17.0.0"
+  },
+  "contact": {
+    "homepage": "https://modrinth.com/mod/hudfabric",
+    "sources": "https://github.com/abcnova/HudFabric",
+    "issues": "https://github.com/abcnova/HudFabric/issues"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "hudfabric.link.modrinth": "https://modrinth.com/mod/hudfabric",
+        "hudfabric.link.curseforge": "https://www.curseforge.com/minecraft/mc-mods/hudfabric",
+        "hudfabric.link.issues": "https://github.com/abcnova/HudFabric/issues"
+      }
+    }
   }
 }

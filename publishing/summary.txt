@@ -1,1 +1,1 @@
-HudFabric 1.0.9: client-side Fabric HUD editor for Minecraft 1.21–26.3. Fixes effects HUD crashes from invalid modded status-effect icon paths while keeping effect names and durations visible. Nine grouped builds. Fabric API required; Java 25 for 26.x. MIT License.
+HudFabric 1.1.0-SNAPSHOT Beta: a client-side Fabric HUD with customizable modules, local profiles, image-based crosshair editing, and nine builds for Minecraft 1.21–26.3. MIT License. Pre-release; features may change before stable 1.1.0.
