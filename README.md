@@ -21,6 +21,7 @@ counter, and a movable in-game note board.
 - Privacy-safe JSON settings import/export and share codes that exclude server details and personal notes
 - Pixel-art crosshair editor with local image import, plus an optional building-reference image HUD
 - New Coordinates/Biome readouts, configurable HUD modules, optional quick-toggle keys, and expanded CPS/keystrokes
+- Scoreboard editor dragging keeps the board width stable; resize only through its corner handle.
 - Ten grouped JARs cover 18 Minecraft targets from 1.21 through 26.4
 
 See the [1.1.0 changelog](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) for the full feature list.

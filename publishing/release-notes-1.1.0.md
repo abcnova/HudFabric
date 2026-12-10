@@ -12,6 +12,8 @@ The same changelog applies to all ten grouped builds.
 - Settings pages were checked one by one at several window sizes and GUI scales: labels that do not fit are shortened with the full name as a tooltip, module tiles use short names, the color page and pixel editor no longer collapse or overlap in small windows, and scrolled settings stay below their heading.
 - Added a separate 26.4 build for Mojang's updated GUI, text, texture, and HUD APIs.
 
+- Fixed scoreboard editor dragging: moving the board no longer changes its available width; only the resize handle changes its size, and the board can be positioned flush against the screen edge.
+
 ## HUD editor redesign
 
 - Rebuilt the settings experience with a modern dark settings layout, rounded panels and controls, clearer navigation, and responsive spacing.
@@ -64,3 +66,12 @@ The same changelog applies to all ten grouped builds.
 - The dedicated 26.4 target compiled and passed Gradle `build` with Java 25, Fabric Loader 0.20.1, and Fabric API 0.169.3+26.4.
 - A development client launched to the Minecraft 26.4 title screen with HudFabric 1.1.0-10 loaded. The old Crosshair mixin descriptor was corrected after the first launch exposed Mojang's changed method signature.
 - The 26.4 in-game settings screens, HUD interaction, and file dialogs still need a full interactive pass; this smoke check does not claim those flows were exhaustively tested.
+
+## Scoreboard drag correction — 2026-12-10
+
+- Scoreboard width no longer depends on its horizontal position. Dragging from the panel moves it without changing its size; only the bottom-right resize handle changes its dimensions.
+- All ten grouped release JARs were rebuilt from the corrected sources. The same change is included for all 18 maintained Minecraft targets.
+
+## Links
+
+[GitHub source](https://github.com/abcnova/HudFabric/tree/v1.1.0) · [Report an issue](https://github.com/abcnova/HudFabric/issues)

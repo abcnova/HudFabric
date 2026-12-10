@@ -556,7 +556,7 @@ public final class HudFabricRenderer {
         List<BoardRow> rows = boardRows(client, config);
         if (rows.isEmpty()) return new int[] {0, 0};
         Font font = client.font;
-        int available = Math.max(48, Math.round((guiWidth - config.scoreboardX - 4) / Math.max(0.5f, config.scoreboardScale)));
+        int available = Math.max(48, Math.round((guiWidth - 4) / Math.max(0.5f, config.scoreboardScale)));
         int width = Math.max(config.scoreboardWidth, font.width(boardTitle(client)) + 20);
         for (BoardRow row : rows) width = Math.max(width, font.width(row.name()) + 12 + font.width(row.score()) + 18);
         return new int[] {Math.min(available, width), 22 + rows.size() * 11};
