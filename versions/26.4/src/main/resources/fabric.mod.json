@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "hudfabric",
+  "version": "${version}",
+  "name": "HudFabric",
+  "description": "Client-side Fabric HUD editor with movable modules, a custom crosshair, HUD profiles, local settings import/export, and server-specific layouts.",
+  "authors": [
+    "ABC_Nova"
+  ],
+  "license": "MIT",
+  "icon": "assets/hudfabric/icon/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.nova.hudfabric.HudFabricClient"
+    ],
+    "modmenu": [
+      "dev.nova.hudfabric.integration.HudFabricModMenu"
+    ]
+  },
+  "mixins": [
+    "hudfabric.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "=${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": ">=17.0.0"
+  },
+  "contact": {
+    "homepage": "https://modrinth.com/mod/hudfabric",
+    "sources": "https://github.com/abcnova/HudFabric",
+    "issues": "https://github.com/abcnova/HudFabric/issues"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "hudfabric.link.modrinth": "https://modrinth.com/mod/hudfabric",
+        "hudfabric.link.curseforge": "https://www.curseforge.com/minecraft/mc-mods/hudfabric",
+        "hudfabric.link.issues": "https://github.com/abcnova/HudFabric/issues"
+      }
+    }
+  }
+}

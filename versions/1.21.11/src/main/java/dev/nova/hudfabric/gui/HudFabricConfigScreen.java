@@ -139,9 +139,9 @@ public final class HudFabricConfigScreen extends Screen {
         int contentW = panelW - 142;
         int contentEnd = switch (page) {
             case SCOREBOARD -> activeModule == HudModule.EQUIPMENT ? 294 : activeModule == HudModule.COORDS ? 320 : activeModule == null ? moduleGridContentEnd() : 230;
-            case CROSSHAIR -> 300;
+            case CROSSHAIR -> pixelEditorOpen ? 0 : 300;
             case EXTRAS -> 270;
-            case COLORS -> 68 + ColorTarget.values().length * 40;
+            case COLORS -> 0;
             case PROFILES -> 0;
         };
         int contentBottom = panelH - (compactLayout() && (page == SettingsPage.CROSSHAIR
@@ -235,7 +235,7 @@ public final class HudFabricConfigScreen extends Screen {
                 rightY += 24;
                 addSlider(rightCol, rightY, columnW, "slider.equipment_scale", config.equipmentScale, 0.5f, 2.5f, value -> config.equipmentScale = value);
                 rightY += 24;
-                addSlider(rightCol, rightY, columnW, "slider.equipment_width", config.equipmentWidth, 120, 320, value -> config.equipmentWidth = Math.round(value));
+                addSlider(rightCol, rightY, columnW, "slider.equipment_width", config.equipmentWidth, 130, 320, value -> config.equipmentWidth = Math.round(value));
                 rightY += 24;
                 addSlider(rightCol, rightY, columnW, "slider.effects_radius", config.effectsRadius, 0, 12, value -> config.effectsRadius = Math.round(value));
                 rightY += 24;
@@ -251,7 +251,7 @@ public final class HudFabricConfigScreen extends Screen {
                 }
             }
             case CROSSHAIR -> {
-                int controlX = contentLeft + 16, controlW = compactLayout() ? contentW - 32 : Math.max(150, contentW / 2 - 30);
+                int controlX = contentLeft + 16, controlW = pixelEditorOpen ? contentW / 2 - 30 : compactLayout() ? contentW - 32 : Math.max(150, contentW / 2 - 30);
                 if (pixelEditorOpen) {
                     addDrawableChild(new HudButton(controlX, y, controlW, 20, tr("crosshair.import"), b -> { importCrosshairImage(config); }));
                     y += 24; addDrawableChild(new HudButton(controlX, y, controlW, 20, tr("crosshair.clear"), b -> { config.crosshairPixels = new int[289]; config.crosshairMode = HudFabricConfig.CROSSHAIR_PIXELS; config.customCrosshair = true; config.save(); }));
@@ -290,7 +290,7 @@ public final class HudFabricConfigScreen extends Screen {
                 }
             }
             case COLORS -> {
-                if (compactLayout()) {
+                {
                     addDrawableChild(new HudButton(contentLeft + 10, top + 56, contentW - 20, 20, tr(colorTarget.labelKey), button -> {
                         ColorTarget[] targets = colorTarget == ColorTarget.CROSSHAIR || colorTarget == ColorTarget.CROSSHAIR_OUTLINE || colorTarget == ColorTarget.CROSSHAIR_BRUSH
                                 ? new ColorTarget[]{ColorTarget.CROSSHAIR, ColorTarget.CROSSHAIR_OUTLINE, ColorTarget.CROSSHAIR_BRUSH}
@@ -300,14 +300,14 @@ public final class HudFabricConfigScreen extends Screen {
                         button.setMessage(tr(colorTarget.labelKey));
                     }));
 
-                } else {
-                    addDrawableChild(new HudButton(contentLeft + 10, backY, 120, 20, tr("button.clean_preset"), button -> {
-                        applyCleanPreset(config);
-                        clearAndInit();
-                    }));
-                         addDrawableChild(new HudButton(contentLeft + 10, y, contentW - 20, 20, tr("share.open"), button -> MinecraftClient.getInstance().setScreen(new HudFabricShareScreen(this))));
-                y += 24;
-       }
+                }
+                int presetW = Math.min(120, Math.max(90, (contentW - 30) / 2));
+                HudButton preset = new HudButton(contentLeft + contentW - presetW - 10, backY, presetW, 20, tr("button.clean_preset"), button -> {
+                    applyCleanPreset(config);
+                    clearAndInit();
+                });
+                preset.setResetStyle(true);
+                addDrawableChild(preset);
             }
             case PROFILES -> { }
             case EXTRAS -> {
@@ -337,7 +337,7 @@ public final class HudFabricConfigScreen extends Screen {
             }
             clearAndInit();
         }));
-        updateScrollableWidgetVisibility(top + 54, top + contentBottom, left + 122, backY);
+        updateScrollableWidgetVisibility(top + (page == SettingsPage.SCOREBOARD || page == SettingsPage.CROSSHAIR ? 68 : 54), top + contentBottom, left + 122, backY);
     }
 
     private void updateScrollableWidgetVisibility(int contentTop, int contentBottom, int sidebarRight, int backY) {
@@ -688,34 +688,8 @@ public final class HudFabricConfigScreen extends Screen {
     }
 
     private void renderScoreboardPreview(DrawContext context, HudFabricConfig config) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        ScoreboardObjective objective = client.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
-        List<ScoreboardEntry> entries = scoreboardEntries(objective).stream().limit(config.scoreboardMaxRows).toList();
-        if (objective == null || entries.isEmpty()) {
-            return;
-        }
-
-        TextRenderer tr = textRenderer;
-        int width = config.scoreboardWidth;
-        int titleHeight = 18;
-        int rowHeight = 11;
-        int height = titleHeight + entries.size() * rowHeight + 6;
-        Draw.pushMatrix(context);
-        Draw.translate(context, config.scoreboardX, config.scoreboardY);
-        Draw.scale(context, config.scoreboardScale, config.scoreboardScale);
-        HudFabricRenderer.drawBoard(context, config, width, height);
-        Draw.text(context, tr, objective.getDisplayName(), MathHelper.clamp((width - tr.getWidth(objective.getDisplayName())) / 2, 8, width - 8), 5, config.scoreboardTitle);
-        int y = titleHeight;
-        for (ScoreboardEntry entry : entries) {
-            Text line = entry.display() == null ? Team.decorateName(client.world.getScoreboard().getScoreHolderTeam(entry.owner()), Text.literal(entry.owner())) : entry.display();
-            if (config.scoreboardServerColors) {
-                Draw.text(context, tr, line, 9, y, config.scoreboardText);
-            } else {
-                Draw.text(context, tr, trimToWidth(line.getString(), width - 18), 9, y, config.scoreboardText);
-            }
-            y += rowHeight;
-        }
-        Draw.popMatrix(context);
+        // The editor shows the real board of the server, drawn like in game.
+        HudFabricRenderer.renderBoardAt(context, MinecraftClient.getInstance(), config);
         renderHandle(context, config.scoreboardX + scoreboardWidth(config), config.scoreboardY + scoreboardHeight(config));
     }
 
@@ -832,21 +806,15 @@ public final class HudFabricConfigScreen extends Screen {
             }
         }
         if (page == SettingsPage.COLORS) {
-            if (compactLayout()) {
-                renderColorPicker(context, colorPickerX(left, panelW), top + 85, contentW - 24, colorTarget.get(HudFabricClient.config));
-            } else {
-                renderColorTargets(context, contentLeft + 10, top + 58);
-                int pickerX = contentLeft + 222;
-                fillSoftRect(context, pickerX - 8, top + 54, contentW - 226, 224, 8, 0xA01A2438);
-                renderColorPicker(context, pickerX, top + 66, contentW - 238, colorTarget.get(HudFabricClient.config));
-            }
+            fillSoftRect(context, contentLeft + 6, top + 80, contentW - 12, panelH - 118, 7, 0x8019212F);
+            renderColorPicker(context, colorPickerX(left, panelW), colorPickerY(top), contentW - 24, colorTarget.get(HudFabricClient.config));
         }
         if (page == SettingsPage.CROSSHAIR) {
             int half = contentW / 2;
             fillSoftRect(context, contentLeft + 6, top + 52, compactLayout() ? contentW - 12 : half - 12, panelH - 96, 7, 0x8019212F);
             if (!compactLayout()) fillSoftRect(context, contentLeft + half, top + 52, half - 6, panelH - 96, 7, 0x8019212F);
             Draw.text(context, textRenderer, tr("title.crosshair"), contentLeft + 16, top + 57, BLUE);
-            if (pixelEditorOpen) { int helpX=contentLeft+half+10, helpWidth=Math.max(40,contentW-half-28); drawWrappedLabel(context,tr("crosshair.editor.title").getString(),helpX,top+57,helpWidth,BLUE); drawWrappedLabel(context,tr("crosshair.editor.help").getString(),helpX,top+70,helpWidth,0xFF9DB6BD); }
+            if (pixelEditorOpen) { int helpX=contentLeft+half+10, helpWidth=Math.max(40,contentW-half-28); drawWrappedLabel(context,tr("crosshair.editor.title").getString(),helpX,top+57,helpWidth,BLUE); var help = textRenderer.wrapLines(tr("crosshair.editor.help"), helpWidth); for (int i = 0; i < help.size(); i++) Draw.text(context, textRenderer, help.get(i), helpX, top + 68 + i * 10, 0xFF9DB6BD); }
             if (pixelEditorOpen) { int cell=pixelCell(), gx=pixelX(), gy=pixelY(); for(int yy=0;yy<17;yy++) for(int xx=0;xx<17;xx++){int x0=gx+xx*cell,y0=gy+yy*cell;context.fill(x0,y0,x0+cell-1,y0+cell-1,0xFF263844);int col=HudFabricClient.config.crosshairPixel(xx,yy);if((col>>>24)!=0)context.fill(x0+1,y0+1,x0+cell-1,y0+cell-1,col);} int[] palette={BLUE,0xFF63A8FF,0xFFB58AFF,0xFF77E39B,0xFFFF6B7A,0xFFFFC857,0xFFF2F8FA,0xFF202A36};int px=gx+(17*cell-8*17)/2,py=gy+17*cell+12;for(int i=0;i<8;i++){int x0=px+(i%8)*17,y0=py+(i/8)*17;if(HudFabricClient.config.crosshairBrushColor==palette[i])context.fill(x0-1,y0-1,x0+15,y0+15,BLUE);context.fill(x0,y0,x0+14,y0+14,palette[i]);} } else if (!compactLayout()) {
                 Draw.text(context, textRenderer, tr("modules.appearance"), contentLeft + half + 10, top + 57, BLUE);
                 int pickerX = colorPickerX(left, panelW);
@@ -938,7 +906,6 @@ public final class HudFabricConfigScreen extends Screen {
         int previewX = x + square + 28;
         fillSoftRect(context, previewX, y, 26, 26, 4, color);
         int labelWidth = Math.max(16, (this.width + settingsPanelWidth()) / 2 - previewX - 16);
-        if (page == SettingsPage.COLORS) drawWrappedLabel(context, tr(colorTarget.labelKey).getString(), previewX, y + 32, labelWidth, WHITE);
         int inputY = alphaY + 18;
         int boxW = compactLayout() ? 32 : 48;
         int step = boxW + 4;
@@ -957,7 +924,7 @@ public final class HudFabricConfigScreen extends Screen {
     }
 
     private int colorPickerX(int left, int panelW) {
-        if (compactLayout()) return left + 142;
+        if (compactLayout() || page == SettingsPage.COLORS) return left + 142;
         return left + 132 + (panelW - 142) / 2 + 10;
     }
 
@@ -967,16 +934,17 @@ public final class HudFabricConfigScreen extends Screen {
         return switch (page) {
             case SCOREBOARD -> top + 108 + (activeModule == null ? 0 : activeModule.colors.length * 24);
             case CROSSHAIR -> top + 144;
-            case COLORS -> top + (compactLayout() ? 85 : 66);
+            case COLORS -> top + 88;
             case EXTRAS, PROFILES -> top + 132;
         };
     }
     private int colorPickerSquare(int panelW) {
         int contentW = panelW - 142;
         int top = (height - settingsPanelHeight()) / 2;
-        int availableHeight = settingsPanelHeight() - 92 - (colorPickerY(top) - top);
-        int availableWidth = compactLayout() || page == SettingsPage.COLORS ? contentW - 422 : contentW / 2 - 96;
-        return Math.max(0, Math.min(112, Math.min(availableWidth, availableHeight)));
+        int availableHeight = settingsPanelHeight() - (page == SettingsPage.COLORS ? 76 : 92) - (colorPickerY(top) - top);
+        // room for the hue bar and the preview swatch next to the square
+        int availableWidth = page == SettingsPage.COLORS ? contentW - 100 : contentW / 2 - 96;
+        return Math.max(0, Math.min(page == SettingsPage.COLORS ? 140 : 112, Math.min(availableWidth, availableHeight)));
     }
 
     private boolean handleColorPick(double mouseX, double mouseY) {
@@ -1119,17 +1087,11 @@ public final class HudFabricConfigScreen extends Screen {
     }
 
     private int scoreboardBaseHeight() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.world == null) {
-            return 0;
-        }
-        ScoreboardObjective objective = client.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
-        int rows = Math.min(HudFabricClient.config.scoreboardMaxRows, scoreboardEntries(objective).size());
-        return rows == 0 ? 0 : 18 + rows * 11 + 6;
+        return HudFabricRenderer.scoreboardSize(MinecraftClient.getInstance(), HudFabricClient.config, width)[1];
     }
 
     private int scoreboardWidth(HudFabricConfig config) {
-        return Math.round(config.scoreboardWidth * config.scoreboardScale);
+        return Math.round(HudFabricRenderer.scoreboardSize(MinecraftClient.getInstance(), config, width)[0] * config.scoreboardScale);
     }
 
     private int scoreboardHeight(HudFabricConfig config) {
@@ -1175,7 +1137,7 @@ public final class HudFabricConfigScreen extends Screen {
     }
 
     private int equipmentWidth(HudFabricConfig config) {
-        return Math.round(config.equipmentWidth * config.equipmentScale);
+        return Math.round(Math.max(config.equipmentWidth, 130) * config.equipmentScale);
     }
 
     private int equipmentHeight(HudFabricConfig config) {
@@ -1201,6 +1163,7 @@ public final class HudFabricConfigScreen extends Screen {
                 int cardY = y + (compactLayout() ? -8 : 8) + (i / columns) * rowStep;
                 HudButton card = new HudButton(x, cardY, cardW, cardHeight, tr(module.labelKey), b -> { activeModule = module; if (module.colors.length > 0) colorTarget = module.colors[0]; settingsScroll = 0; clearAndInit(); });
                 card.icon = module.icon();
+                card.shortLabel = tr(module.labelKey + ".short").getString();
                 card.state = module.enabled(c);
                 card.cardSwitch = on -> module.setEnabled(c, on);
                 addDrawableChild(card);
@@ -1255,7 +1218,7 @@ public final class HudFabricConfigScreen extends Screen {
                     addDrawableChild(new HudButton(x, cy += 24, w, 20, equipmentDisplayText(c.equipmentDurabilityDisplay), b -> { c.equipmentDurabilityDisplay = (c.equipmentDurabilityDisplay + 1) % 3; b.setMessage(equipmentDisplayText(c.equipmentDurabilityDisplay)); }));
                 } else {
                     addSlider(x, cy += 24, w, "slider.equipment_scale", c.equipmentScale, .5f, 2.5f, v -> c.equipmentScale = v);
-                    addSlider(x, cy += 24, w, "slider.equipment_width", c.equipmentWidth, 120, 320, v -> c.equipmentWidth = Math.round(v));
+                    addSlider(x, cy += 24, w, "slider.equipment_width", c.equipmentWidth, 130, 320, v -> c.equipmentWidth = Math.round(v));
                     addSlider(x, cy += 24, w, "slider.equipment_radius", c.equipmentRadius, 0, 12, v -> c.equipmentRadius = Math.round(v));
                 }
                 addToggle(x, cy += 24, w, "equipment.break_visual", c.equipmentBreakWarningEnabled, v -> c.equipmentBreakWarningEnabled = v);
@@ -1506,9 +1469,10 @@ public final class HudFabricConfigScreen extends Screen {
         return tr(value.labelKey);
     }
 
-    private int pixelCell() { return Math.max(4, Math.min(10, (settingsPanelHeight() - 170) / 17)); }
+    private int pixelCell() { return Math.max(4, Math.min(10, (settingsPanelHeight() - 160 - pixelHelpHeight()) / 17)); }
+    private int pixelHelpHeight() { int panelW = settingsPanelWidth(), cw = panelW - 142, half = cw / 2; return textRenderer.wrapLines(tr("crosshair.editor.help"), Math.max(40, cw - half - 28)).size() * 10; }
     private int pixelX() { int panelW=settingsPanelWidth(), left=(width-panelW)/2+132, cw=panelW-142, cell=pixelCell(); return left+cw/2+(cw-cw/2-17*cell)/2; }
-    private int pixelY() { return (height-settingsPanelHeight())/2+78; }
+    private int pixelY() { return (height-settingsPanelHeight())/2+72+pixelHelpHeight(); }
     private boolean paintPixel(double mx,double my,boolean erase) { int cell=pixelCell(), gx=pixelX(), gy=pixelY(); if(!inside(mx,my,gx,gy,cell*17,cell*17)) return false; int x=(int)(mx-gx)/cell,y=(int)(my-gy)/cell; HudFabricConfig c=HudFabricClient.config; c.crosshairPixels[y*17+x]=erase?0:c.crosshairBrushColor; c.crosshairMode=HudFabricConfig.CROSSHAIR_PIXELS; c.customCrosshair=true; return true; }
     private boolean selectPixelPalette(double mx,double my) { int cell=pixelCell(),gx=pixelX(),gy=pixelY(),px=gx+(17*cell-8*17)/2,py=gy+17*cell+12;int[] colors={BLUE,0xFF63A8FF,0xFFB58AFF,0xFF77E39B,0xFFFF6B7A,0xFFFFC857,0xFFF2F8FA,0xFF202A36};for(int i=0;i<8;i++)if(inside(mx,my,px+(i%8)*17,py+(i/8)*17,14,14)){HudFabricClient.config.crosshairBrushColor=colors[i];HudFabricClient.config.save();return true;}return false;}
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
@@ -1734,6 +1698,7 @@ public final class HudFabricConfigScreen extends Screen {
         private final float min;
         private final float max;
         private final Consumer<Float> setter;
+        private boolean tipShown;
 
         private HudSlider(int x, int y, int width, int height, String key, float value, float min, float max, Consumer<Float> setter) {
             super(x, y, width, height, Text.empty(), Math.max(0.0, Math.min(1.0, (value - min) / (max - min))));
@@ -1767,7 +1732,9 @@ public final class HudFabricConfigScreen extends Screen {
             String number = Math.abs(current - Math.round(current)) < 0.01f ? String.valueOf(Math.round(current)) : String.format(java.util.Locale.ROOT, "%.2f", current);
             int numberX = x + w - 8 - textRenderer.getWidth(number);
             String label = tr(key).getString();
-            if (textRenderer.getWidth(label) > numberX - x - 14) label = textRenderer.trimToWidth(label, Math.max(8, numberX - x - 14 - textRenderer.getWidth("…"))) + "…";
+            boolean cut = textRenderer.getWidth(label) > numberX - x - 14;
+            if (cut != tipShown) { setTooltip(cut ? net.minecraft.client.gui.tooltip.Tooltip.of(tr(key)) : null); tipShown = cut; }
+            if (cut) label = textRenderer.trimToWidth(label, Math.max(8, numberX - x - 14 - textRenderer.getWidth("…"))) + "…";
             Draw.text(context, textRenderer, label, x + 8, y + 4, WHITE);
             Draw.text(context, textRenderer, number, numberX, y + 4, BLUE);
             int track = w - 16, knob = x + 8 + Math.round(track * (float) value);
@@ -1787,6 +1754,8 @@ public final class HudFabricConfigScreen extends Screen {
         private net.minecraft.item.Item icon;
         private Consumer<Boolean> cardSwitch;
         private ColorTarget swatch;
+        private String shortLabel;
+        private boolean fullTip;
 
         private HudButton(int x, int y, int width, int height, Text message, Consumer<HudButton> onPress) {
             super(x, y, width, height, message);
@@ -1834,6 +1803,7 @@ public final class HudFabricConfigScreen extends Screen {
             if (selectedStyle) context.fill(x + 1, y + 5, x + 3, y + h - 5, BLUE);
             TextRenderer tr = MinecraftClient.getInstance().textRenderer;
             int textY = y + (h - 8) / 2;
+            anyCut = false;
             if (toggleLabel != null) {
                 Draw.text(context, tr, fit(tr, toggleLabel, w - 42), x + 8, textY, WHITE);
                 HudUi.toggle(context, x + w - 29, y + (h - 12) / 2, state);
@@ -1842,8 +1812,17 @@ public final class HudFabricConfigScreen extends Screen {
             if (icon != null) {
                 boolean draw = HudUi.itemsReady() && h >= 16;
                 if (draw) context.drawItemWithoutEntity(new net.minecraft.item.ItemStack(icon), x + 7, y + (h - 16) / 2);
-                int labelX = draw ? 28 : 8;
-                Draw.text(context, tr, fit(tr, getMessage().getString(), w - labelX - (cardSwitch == null ? 6 : 36)), x + labelX, textY, cardSwitch == null || state ? WHITE : 0xFF93A1B3);
+                int labelX = draw ? 28 : 8, room = w - labelX - (cardSwitch == null ? 6 : 36);
+                String full = getMessage().getString(), shown;
+                if (shortLabel != null && tr.getWidth(full) > room) {
+                    if (!fullTip) { setTooltip(net.minecraft.client.gui.tooltip.Tooltip.of(getMessage())); fullTip = true; autoTip = true; }
+                    anyCut = true;
+                    shown = tr.getWidth(shortLabel) > room ? tr.trimToWidth(shortLabel, Math.max(4, room - tr.getWidth("…"))) + "…" : shortLabel;
+                } else {
+                    fullTip = false;
+                    shown = fit(tr, full, room);
+                }
+                Draw.text(context, tr, shown, x + labelX, textY, cardSwitch == null || state ? WHITE : 0xFF93A1B3);
                 if (cardSwitch != null) HudUi.toggle(context, x + w - 29, y + (h - 12) / 2, state);
                 return;
             }
@@ -1858,10 +1837,19 @@ public final class HudFabricConfigScreen extends Screen {
             Draw.text(context, tr, label, x + (w - tr.getWidth(label)) / 2, textY, WHITE);
         }
 
-        private static String fit(TextRenderer textRenderer, String label, int available) {
+        private boolean autoTip;
+
+        /** Shortens a label that does not fit and shows the full text as a tooltip instead. */
+        private String fit(TextRenderer textRenderer, String label, int available) {
             int width = Math.max(8, available);
-            return textRenderer.getWidth(label) > width ? textRenderer.trimToWidth(label, width - textRenderer.getWidth("…")) + "…" : label;
+            boolean cut = textRenderer.getWidth(label) > width;
+            if (cut && !autoTip) { setTooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal(label))); autoTip = true; }
+            else if (!cut && autoTip && !anyCut) { setTooltip(null); autoTip = false; }
+            anyCut |= cut;
+            return cut ? textRenderer.trimToWidth(label, Math.max(4, width - textRenderer.getWidth("…"))) + "…" : label;
         }
+
+        private boolean anyCut;
 
         @Override
         public void appendClickableNarrations(NarrationMessageBuilder builder) {

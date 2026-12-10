@@ -2,118 +2,154 @@ package dev.nova.hudfabric.gui;
 
 import dev.nova.hudfabric.HudFabricClient;
 import dev.nova.hudfabric.config.HudFabricSettingsFile;
-import dev.nova.hudfabric.config.HudFabricShareCode;
 import dev.nova.hudfabric.render.HudUi;
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Manages local settings presets without including server profiles or personal notes. */
+/** Export and import of all local HudFabric settings and profiles through the system file dialog. */
 public final class HudFabricShareScreen extends Screen {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("HudFabric/Share");
     private final Screen parent;
-    private String status = "";
-    private String pendingCode;
-    private boolean pendingFile;
+    private Component status = Component.empty();
+    private boolean statusError, busy;
+    private HudFabricSettingsFile.Backup pending;
+    private String pendingName = "";
 
     public HudFabricShareScreen(Screen parent) {
         super(Component.translatable("hudfabric.share.title"));
         this.parent = parent;
     }
 
+    private int panelW() { return Math.min(300, width - 8); }
+    private int rows() { return pending == null ? 4 : 5; }
+    private int step() { return height < 200 ? 22 : 26; }
+    private int panelH() { return 34 + rows() * step() + 28; }
+    private int top() { return Math.max(2, (height - panelH()) / 2); }
+
     @Override
     protected void init() {
-        boolean tiny = height < 160;
-        int buttonWidth = tiny ? Math.max(32, (width - 30) / 2) : Math.min(240, width - 24);
-        int left = tiny ? (width - 2 * buttonWidth - 6) / 2 : (width - buttonWidth) / 2;
-        int top = shareTop();
-        int buttonHeight = tiny ? 16 : height < 200 ? 18 : 20;
-        int step = tiny ? 22 : height < 200 ? 21 : 26;
-        int[] xs = tiny ? new int[]{left, left + buttonWidth + 6, left, left + buttonWidth + 6, left + (buttonWidth + 6) / 2}
-                : new int[]{left, left, left, left, left};
-        int[] ys = tiny ? new int[]{top, top, top + step, top + step, top + 2 * step}
-                : new int[]{top, top + step, top + 2 * step, top + 3 * step, top + 4 * step};
-        addRenderableWidget(FlatButton.flat(Component.translatable(tiny ? "hudfabric.share.export_file_short" : "hudfabric.share.export_file"), button -> {
-            try {
-                HudFabricSettingsFile.export(HudFabricClient.exportSettingsLocalJson());
-                status = "hudfabric.share.file_exported";
-            } catch (IOException | IllegalArgumentException exception) {
-                status = "hudfabric.share.file_error";
-            }
-        }).bounds(xs[0], ys[0], buttonWidth, buttonHeight).build());
-        addRenderableWidget(FlatButton.flat(Component.translatable(tiny ? "hudfabric.share.import_file_short" : "hudfabric.share.import_file"), button -> {
-            try {
-                importLocalFile(HudFabricSettingsFile.read());
-            } catch (IOException | IllegalArgumentException exception) {
-                pendingCode = null;
-                status = "hudfabric.share.file_error";
-            }
-            button.setMessage(Component.translatable("hudfabric.share.preview".equals(status)
-                    ? (tiny ? "hudfabric.share.apply_short" : "hudfabric.share.apply")
-                    : (tiny ? "hudfabric.share.import_file_short" : "hudfabric.share.import_file")));
-        }).bounds(xs[1], ys[1], buttonWidth, buttonHeight).build());
-        addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.share.open_folder"), button -> {
+        int w = panelW() - 24, x = (width - w) / 2, y = top() + 32, h = Math.min(20, step() - 4);
+        FlatButton export = FlatButton.flat(Component.translatable("hudfabric.share.export_file"), b -> exportFile()).bounds(x, y, w, h).build().primary();
+        export.active = !busy;
+        addRenderableWidget(export);
+        y += step();
+        FlatButton choose = FlatButton.flat(Component.translatable("hudfabric.share.import_file"), b -> chooseImport()).bounds(x, y, w, h).build();
+        choose.active = !busy;
+        addRenderableWidget(choose);
+        if (pending != null) {
+            y += step();
+            int half = (w - 4) / 2;
+            addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.share.apply"), b -> applyImport()).bounds(x, y, half, h).build().primary());
+            addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.profiles.cancel"), b -> { pending = null; say(Component.translatable("hudfabric.share.cancelled"), false); rebuildWidgets(); }).bounds(x + half + 4, y, w - half - 4, h).build());
+        }
+        y += step();
+        addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.share.open_folder"), b -> {
             try {
                 HudFabricSettingsFile.openExportDirectory();
-                status = "hudfabric.share.folder_opened";
             } catch (IOException | UnsupportedOperationException | SecurityException exception) {
-                status = "hudfabric.share.folder_error";
+                say(Component.translatable("hudfabric.share.folder_error"), true);
             }
-        }).bounds(xs[2], ys[2], buttonWidth, buttonHeight).build());
-        addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.profiles.open"), button ->
-                Minecraft.getInstance().gui.setScreen(parent instanceof HudFabricProfilesScreen ? parent : new HudFabricProfilesScreen(this)))
-                .bounds(xs[3], ys[3], buttonWidth, buttonHeight).build());
-        addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.button.back"), button -> onClose())
-                .bounds(xs[4], ys[4], buttonWidth, buttonHeight).build());
+        }).bounds(x, y, w, h).build());
+        y += step();
+        int half = (w - 4) / 2;
+        addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.profiles.open"), b ->
+                Minecraft.getInstance().gui.setScreen(parent instanceof HudFabricProfilesScreen ? parent : new HudFabricProfilesScreen(this))).bounds(x, y, half, h).build());
+        addRenderableWidget(FlatButton.flat(Component.translatable("hudfabric.button.back"), b -> onClose()).bounds(x + half + 4, y, w - half - 4, h).build());
     }
 
-    private void importLocalFile(String json) {
-        String code = HudFabricShareCode.codeFromJson(json);
-        HudFabricShareCode.validate(code, HudFabricClient.config);
-        if (code.equals(pendingCode) && pendingFile) {
-            HudFabricClient.importSettingsLocalJson(json);
-            pendingCode = null;
-            status = "hudfabric.share.file_imported";
-        } else {
-            pendingCode = code;
-            pendingFile = true;
-            status = "hudfabric.share.preview";
+    private void exportFile() {
+        String json = HudFabricClient.exportSettingsBackupJson();
+        String title = Component.translatable("hudfabric.share.export_title").getString();
+        run(NativeFileDialog.choose(title, true, HudFabricSettingsFile.suggestedName(), HudFabricSettingsFile.exportDirectory(), "HudFabric (*.json)", NativeFileDialog.SETTINGS), target -> {
+            HudFabricSettingsFile.writeTo(target, json);
+            return target;
+        }, target -> say(Component.translatable("hudfabric.share.file_exported", target.getFileName().toString()), false));
+    }
+
+    private void chooseImport() {
+        String title = Component.translatable("hudfabric.share.import_title").getString();
+        run(NativeFileDialog.choose(title, false, "", HudFabricSettingsFile.exportDirectory(), "HudFabric (*.json)", NativeFileDialog.SETTINGS), source -> {
+            // Everything is checked before anything is changed.
+            HudFabricSettingsFile.Backup backup = HudFabricSettingsFile.parse(HudFabricSettingsFile.readFrom(source), HudFabricClient.config);
+            return new Object[] {backup, source.getFileName().toString()};
+        }, result -> {
+            pending = (HudFabricSettingsFile.Backup) result[0];
+            pendingName = (String) result[1];
+            say(Component.translatable("hudfabric.share.preview", pendingName, pending.profileCount()), false);
+        });
+    }
+
+    private void applyImport() {
+        try {
+            HudFabricClient.importSettingsBackup(pending);
+            say(Component.translatable("hudfabric.share.file_imported", pendingName), false);
+        } catch (IOException | IllegalArgumentException exception) {
+            LOGGER.warn("HudFabric import failed", exception);
+            say(Component.translatable("hudfabric.share.import_error"), true);
         }
+        pending = null;
+        rebuildWidgets();
     }
 
-    private int shareTop() {
-        return height < 160 ? 26 : height < 200 ? Math.max(20, (height - 168) / 2)
-                : Math.max(24, (height - 192) / 2);
+    private interface Job<T> { T run(Path file) throws IOException; }
+
+    /** The dialog runs beside the game; reading or writing the chosen file too. The result comes back on the game thread. */
+    private <T> void run(CompletableFuture<Path> dialog, Job<T> job, java.util.function.Consumer<T> done) {
+        busy = true;
+        status = Component.translatable("hudfabric.share.waiting");
+        statusError = false;
+        rebuildWidgets();
+        Minecraft client = Minecraft.getInstance();
+        dialog.thenApplyAsync(file -> {
+            if (file == null) return null;
+            try { return job.run(file); }
+            catch (IOException exception) { throw new CompletionException(exception); }
+        }).whenComplete((result, failure) -> client.execute(() -> {
+            busy = false;
+            if (failure != null) {
+                Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+                LOGGER.warn("HudFabric settings file action failed", cause);
+                say(Component.translatable(cause instanceof AccessDeniedException ? "hudfabric.share.folder_locked"
+                        : cause instanceof IllegalArgumentException || cause instanceof com.google.gson.JsonParseException ? "hudfabric.share.invalid"
+                        : "hudfabric.share.file_error"), true);
+            } else if (result == null) {
+                say(Component.translatable("hudfabric.share.cancelled"), false);
+            } else {
+                done.accept(result);
+            }
+            rebuildWidgets();
+        }));
     }
 
-    private int statusY() {
-        int top = shareTop();
-        return height < 160 ? top + 68 : top + 4 * (height < 200 ? 21 : 26) + (height < 200 ? 18 : 20) + 8;
-    }
+    private void say(Component message, boolean error) { status = message; statusError = error; }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, 0xA0000000);
-        if (height >= 160) {
-            int w = Math.min(280, width - 8), x = (width - w) / 2, y = shareTop() - 22;
-            for (int i = 4; i > 0; i--) HudUi.round(context, x - i, y - i, w + i * 2, statusY() + 20 - y + i * 2, 10 + i, 0x26000000);
-            HudUi.round(context, x, y, w, statusY() + 20 - y, 10, 0xF40D121C);
-            HudUi.outline(context, x, y, w, statusY() + 20 - y, 10, 0xFF2B3749);
-            context.text(font, title, (width - font.width(title)) / 2, y + 8, HudUi.CYAN);
-        }
-        if (!status.isEmpty()) {
-            String message = fitLine(Component.translatable(status).getString());
-            context.text(font, message, (width - font.width(message)) / 2, statusY(), status.endsWith("error") ? HudUi.RED : HudUi.GREEN);
-        }
+        int w = panelW(), x = (width - w) / 2, y = top(), h = panelH();
+        for (int i = 4; i > 0; i--) HudUi.round(context, x - i, y - i, w + i * 2, h + i * 2, 10 + i, 0x26000000);
+        HudUi.round(context, x, y, w, h, 10, 0xF40D121C);
+        HudUi.outline(context, x, y, w, h, 10, 0xFF2B3749);
+        context.fill(x + 10, y, x + w - 10, y + 1, HudUi.CYAN);
+        context.text(font, title, x + 12, y + 10, 0xFFF2F8FA);
+        String hint = fit(Component.translatable("hudfabric.share.hint").getString(), w - 24);
+        context.text(font, hint, x + 12, y + 21, 0xFF93A1B3);
+        // Long messages wrap onto a second line instead of being cut off.
+        var lines = font.split(status, w - 24);
+        int color = statusError ? HudUi.RED : busy ? 0xFF93A1B3 : HudUi.GREEN, lineY = y + h - (lines.size() > 1 ? 25 : 17);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) context.text(font, lines.get(i), x + (w - font.width(lines.get(i))) / 2, lineY + i * 10, color);
         super.extractRenderState(context, mouseX, mouseY, delta);
     }
 
-    private String fitLine(String value) {
-        int available = Math.max(8, Math.min(264, width - 24));
-        return font.width(value) <= available ? value :
-                font.plainSubstrByWidth(value, Math.max(0, available - font.width("…"))) + "…";
+    private String fit(String value, int available) {
+        return font.width(value) <= available ? value : font.plainSubstrByWidth(value, Math.max(0, available - font.width("…"))) + "…";
     }
 
     @Override

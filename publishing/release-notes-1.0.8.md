@@ -15,3 +15,7 @@ Settings codes omit server-specific profiles and addresses; importing a code pre
 All nine grouped compatibility projects passed Gradle `build` on 2026-10-25. The automated Minecraft 26.3 client drag test passed and confirmed the updated saved coordinates. The release contains nine JARs for Minecraft 1.21 through 26.3.
 
 Nine JARs and `SHA256SUMS.txt` are attached. Match the artifact filename to your Minecraft version. Fabric Loader and Fabric API are required; Java 25 is required for Minecraft 26.x. Mod Menu is optional.
+
+- Source code: https://github.com/abcnova/HudFabric
+- Releases: https://github.com/abcnova/HudFabric/releases
+- Report an issue: https://github.com/abcnova/HudFabric/issues

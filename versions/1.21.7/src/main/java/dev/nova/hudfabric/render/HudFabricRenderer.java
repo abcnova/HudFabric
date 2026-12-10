@@ -451,8 +451,18 @@ public final class HudFabricRenderer {
         Draw.popMatrix(context);
     }
 
-    private static void renderEquipmentPanel(DrawContext context, TextRenderer textRenderer, HudFabricConfig config, List<ItemStack> stacks) {
+    /** Wide enough for value and percent of every row, but never narrower than the configured width. */
+    public static int equipmentPanelWidth(TextRenderer textRenderer, HudFabricConfig config, List<ItemStack> stacks) {
         int width = config.equipmentWidth;
+        for (ItemStack stack : stacks) {
+            int max = Math.max(1, stack.getMaxDamage()), left = Math.max(0, max - stack.getDamage());
+            width = Math.max(width, 30 + textRenderer.getWidth(left + "/" + max) + 10 + textRenderer.getWidth("100%") + 8);
+        }
+        return width;
+    }
+
+    private static void renderEquipmentPanel(DrawContext context, TextRenderer textRenderer, HudFabricConfig config, List<ItemStack> stacks) {
+        int width = equipmentPanelWidth(textRenderer, config, stacks);
         int rowHeight = 22;
         int height = 8 + stacks.size() * rowHeight;
         Draw.pushMatrix(context);
@@ -463,14 +473,13 @@ public final class HudFabricRenderer {
         for (ItemStack stack : stacks) {
             HudUi.slot(context, 7, y - 1);
             context.drawItem(stack, 8, y);
-            int max = stack.getMaxDamage();
+            int max = Math.max(1, stack.getMaxDamage());
             int left = Math.max(0, max - stack.getDamage());
-            String label = left + "/" + max;
-            Draw.text(context, textRenderer, label, 30, y + 1, config.equipmentText);
-            int barW = Math.max(52, width - 42);
-            float fraction = left / (float) Math.max(1, max);
+            float fraction = left / (float) max;
+            int barW = width - 38;
             String percent = Math.round(fraction * 100) + "%";
-            if (30 + textRenderer.getWidth(label) + 6 + textRenderer.getWidth(percent) <= 30 + barW) Draw.text(context, textRenderer, percent, 30 + barW - textRenderer.getWidth(percent), y + 1, durabilityColor(fraction));
+            Draw.text(context, textRenderer, left + "/" + max, 30, y + 1, config.equipmentText);
+            Draw.text(context, textRenderer, percent, width - 8 - textRenderer.getWidth(percent), y + 1, durabilityColor(fraction));
             HudUi.bar(context, 30, y + 12, barW, 4, fraction, durabilityColor(fraction));
             y += rowHeight;
         }
@@ -515,60 +524,65 @@ public final class HudFabricRenderer {
         return HudUi.RED;
     }
 
-    private static void renderScoreboard(DrawContext context, MinecraftClient client, HudFabricConfig config) {
-        if (client.world == null) {
-            return;
-        }
+    private record BoardRow(Text name, Text score) { }
 
+    private static List<BoardRow> boardRows(MinecraftClient client, HudFabricConfig config) {
+        List<BoardRow> rows = new ArrayList<>();
+        if (client.world == null) return rows;
         Scoreboard scoreboard = client.world.getScoreboard();
         ScoreboardObjective objective = scoreboard.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
-        if (objective == null) {
-            return;
-        }
-
-        TextRenderer textRenderer = client.textRenderer;
-        List<ScoreboardEntry> entries = new ArrayList<>(16);
-        entries.addAll(scoreboard.getScoreboardEntries(objective));
-        entries.sort(Comparator.comparingInt(ScoreboardEntry::value).reversed());
-
-        if (entries.isEmpty()) {
-            return;
-        }
-
-        Text title = cleanScoreboardTitle(objective.getDisplayName());
-        int availableWidth = Math.max(48, Math.round((context.getScaledWindowWidth() - config.scoreboardX - 4) / Math.max(0.5f, config.scoreboardScale)));
-        int width = Math.min(availableWidth, Math.max(config.scoreboardWidth, textRenderer.getWidth(title) + 20));
-        int titleHeight = 18;
-        int rowHeight = 11;
-        int rows = Math.min(config.scoreboardMaxRows, entries.size());
-        for (int i = 0; i < rows; i++) {
+        if (objective == null) return rows;
+        var format = objective.getNumberFormatOr(net.minecraft.scoreboard.number.StyledNumberFormat.RED);
+        List<ScoreboardEntry> entries = new ArrayList<>(scoreboard.getScoreboardEntries(objective));
+        entries.removeIf(ScoreboardEntry::hidden);
+        entries.sort(Comparator.comparingInt(ScoreboardEntry::value).reversed().thenComparing(ScoreboardEntry::owner, String.CASE_INSENSITIVE_ORDER));
+        for (int i = 0; i < Math.min(config.scoreboardMaxRows, entries.size()); i++) {
             ScoreboardEntry entry = entries.get(i);
-            Text line = entry.display() == null ? Team.decorateName(scoreboard.getScoreHolderTeam(entry.owner()), Text.literal(entry.owner())) : entry.display();
-            width = Math.min(availableWidth, Math.max(width, textRenderer.getWidth(line) + 18));
+            Text name = entry.display() == null ? Team.decorateName(scoreboard.getScoreHolderTeam(entry.owner()), Text.literal(entry.owner())) : entry.display();
+            rows.add(new BoardRow(name, entry.formatted(format)));
         }
-        int height = titleHeight + rows * rowHeight + 6;
+        return rows;
+    }
 
+    private static Text boardTitle(MinecraftClient client) {
+        ScoreboardObjective objective = client.world == null ? null : client.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
+        return objective == null ? Text.empty() : cleanScoreboardTitle(objective.getDisplayName());
+    }
+
+    /** Unscaled width and height; 0,0 when the server shows no sidebar. */
+    public static int[] scoreboardSize(MinecraftClient client, HudFabricConfig config, int guiWidth) {
+        List<BoardRow> rows = boardRows(client, config);
+        if (rows.isEmpty()) return new int[] {0, 0};
+        TextRenderer textRenderer = client.textRenderer;
+        int available = Math.max(48, Math.round((guiWidth - config.scoreboardX - 4) / Math.max(0.5f, config.scoreboardScale)));
+        int width = Math.max(config.scoreboardWidth, textRenderer.getWidth(boardTitle(client)) + 20);
+        for (BoardRow row : rows) width = Math.max(width, textRenderer.getWidth(row.name()) + 12 + textRenderer.getWidth(row.score()) + 18);
+        return new int[] {Math.min(available, width), 22 + rows.size() * 11};
+    }
+
+    public static void renderBoardAt(DrawContext context, MinecraftClient client, HudFabricConfig config) { renderScoreboard(context, client, config); }
+
+    private static void renderScoreboard(DrawContext context, MinecraftClient client, HudFabricConfig config) {
+        List<BoardRow> rows = boardRows(client, config);
+        if (rows.isEmpty()) return;
+        TextRenderer textRenderer = client.textRenderer;
+        int[] size = scoreboardSize(client, config, context.getScaledWindowWidth());
+        int width = size[0], height = size[1];
         Draw.pushMatrix(context);
         Draw.translate(context, config.scoreboardX, config.scoreboardY);
         Draw.scale(context, config.scoreboardScale, config.scoreboardScale);
         drawBoard(context, config, width, height);
-
-        Text visibleTitle = trimComponentToWidth(textRenderer, title, width - 16);
-        int titleX = MathHelper.clamp((width - textRenderer.getWidth(visibleTitle)) / 2, 8, width - 8);
-        Draw.text(context, textRenderer, visibleTitle, titleX, 5, config.scoreboardTitle);
-
-        int y = titleHeight;
-        for (int i = 0; i < rows; i++) {
-            ScoreboardEntry entry = entries.get(i);
-            Text line = entry.display() == null ? Team.decorateName(scoreboard.getScoreHolderTeam(entry.owner()), Text.literal(entry.owner())) : entry.display();
-            if (config.scoreboardServerColors) {
-                Draw.text(context, textRenderer, trimComponentToWidth(textRenderer, line, width - 18), 9, y, config.scoreboardText);
-            } else {
-                Draw.text(context, textRenderer, trimToWidth(textRenderer, line.getString(), width - 18), 9, y, config.scoreboardText);
-            }
-            y += rowHeight;
+        Text title = trimComponentToWidth(textRenderer, boardTitle(client), width - 16);
+        Draw.text(context, textRenderer, title, (width - textRenderer.getWidth(title)) / 2, 5, config.scoreboardTitle);
+        int y = 20;
+        for (BoardRow row : rows) {
+            int scoreW = textRenderer.getWidth(row.score());
+            Draw.text(context, textRenderer, row.score(), width - 8 - scoreW, y, config.scoreboardText);
+            int nameSpace = width - 16 - scoreW - 8;
+            if (config.scoreboardServerColors) Draw.text(context, textRenderer, trimComponentToWidth(textRenderer, row.name(), nameSpace), 8, y, config.scoreboardText);
+            else Draw.text(context, textRenderer, trimToWidth(textRenderer, row.name().getString(), nameSpace), 8, y, config.scoreboardText);
+            y += 11;
         }
-
         Draw.popMatrix(context);
     }
 
@@ -576,8 +590,8 @@ public final class HudFabricRenderer {
         HudUi.panel(context, width, height, config.scoreboardRadius, config.scoreboardBackground, 0);
         if (config.scoreboardBackground >>> 24 == 0) return;
         int pad = Math.max(1, config.scoreboardRadius);
-        context.fill(pad, 1, width - pad, 15, 0x28000000);
-        context.fill(6, 15, width - 6, 16, HudUi.withAlpha(config.scoreboardAccent, 0xC0));
+        context.fill(pad, 1, width - pad, 16, 0x24000000);
+        context.fill(8, 16, width - 8, 17, HudUi.withAlpha(config.scoreboardAccent, 0x90));
     }
 
     private static Text cleanScoreboardTitle(Text original) {

@@ -249,6 +249,7 @@ public final class HudFabricConfig {
         Path temporary = PATH.resolveSibling("hudfabric.json.tmp");
         try {
             Files.createDirectories(PATH.getParent());
+            HudFabricProfiles.syncActive(this);
             try (Writer writer = Files.newBufferedWriter(temporary)) {
                 GSON.toJson(clamped(), writer);
             }
@@ -363,8 +364,13 @@ public final class HudFabricConfig {
         return this;
     }
 
+    /** While a named profile is active, it owns the layout; per-server copies must not change it. */
+    private boolean namedProfileActive() {
+        return activeProfileName != null && !activeProfileName.isBlank() && namedProfiles != null && namedProfiles.containsKey(activeProfileName);
+    }
+
     public void saveActiveProfile(String key) {
-        if (key == null || key.isBlank()) {
+        if (key == null || key.isBlank() || namedProfileActive()) {
             return;
         }
         ServerProfile existing = serverProfiles.get(key);
@@ -374,7 +380,7 @@ public final class HudFabricConfig {
     }
 
     public void applyProfile(String key) {
-        if (key == null || key.isBlank()) {
+        if (key == null || key.isBlank() || namedProfileActive()) {
             return;
         }
         ServerProfile profile = serverProfiles.get(key);

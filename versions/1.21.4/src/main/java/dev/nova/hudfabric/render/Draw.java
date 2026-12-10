@@ -20,6 +20,7 @@ public final class Draw {
     public static void text(DrawContext context, TextRenderer font, Text text, int x, int y, int color) { context.drawText(font, text, x, y, color, true); }
     public static void text(DrawContext context, TextRenderer font, String text, int x, int y, int color, boolean shadow) { context.drawText(font, text, x, y, color, shadow); }
     public static void text(DrawContext context, TextRenderer font, Text text, int x, int y, int color, boolean shadow) { context.drawText(font, text, x, y, color, shadow); }
+    public static void text(DrawContext context, TextRenderer font, net.minecraft.text.OrderedText text, int x, int y, int color) { context.drawText(font, text, x, y, color, true); }
 
     public static void sprite(DrawContext context, Identifier sprite, int x, int y, int width, int height) { context.drawGuiTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, sprite, x, y, width, height); }
     public static void region(DrawContext context, Identifier sprite, int u, int v, int x, int y, int width, int height) { context.drawGuiTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, sprite, 182, 22, u, v, x, y, width, height); }

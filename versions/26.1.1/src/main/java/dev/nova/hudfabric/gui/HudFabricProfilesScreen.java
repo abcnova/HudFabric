@@ -131,7 +131,7 @@ public final class HudFabricProfilesScreen extends Screen {
 
     private void initDetail() {
         int third = (detailW - 8) / 3, y2 = rowsY + 24;
-        boolean active = scope == 0 && selected.equals(HudFabricProfiles.activeName()), modified = active && HudFabricProfiles.modified();
+        boolean active = scope == 0 && selected.equals(HudFabricProfiles.activeName());
         if (mode == Mode.RENAME) {
             field(detailX, rowsY, detailW, 20);
             button("rename.ok", detailX, y2, (detailW - 4) / 2, this::confirm).primary();
@@ -143,10 +143,10 @@ public final class HudFabricProfilesScreen extends Screen {
             button("cancel", detailX + (detailW + 4) / 2, y2, (detailW - 4) / 2, this::cancel);
             return;
         }
-        FlatButton use = button(active && !modified ? "is_active" : modified ? "reload" : "use", detailX, rowsY, third, () -> run(() -> {
+        FlatButton use = button(active ? "is_active" : "use", detailX, rowsY, third, () -> run(() -> {
             if (scope == 0) HudFabricProfiles.load(selected); else { HudFabricProfiles.rememberUndo(); HudFabricModuleProfiles.load(module(), selected); HudFabricClient.saveActiveServerProfile(); }
         }, "status.used"));
-        use.active = !active || modified;
+        use.active = !active;
         if (!active) use.primary();
         FlatButton edit = button("edit", detailX + third + 4, rowsY, third, () -> {
             try {
@@ -159,7 +159,7 @@ public final class HudFabricProfilesScreen extends Screen {
         FlatButton save = button("overwrite", detailX + 2 * (third + 4), rowsY, third, () -> run(() -> {
             if (scope == 0) HudFabricProfiles.save(selected); else HudFabricModuleProfiles.save(module(), selected, HudFabricModuleProfiles.hasLayout(module(), selected));
         }, "status.saved"));
-        if (modified) save.primary();
+        save.active = !active; // the active profile already saves itself
         button("rename", detailX, y2, third, () -> { mode = Mode.RENAME; draft = selected; rebuildWidgets(); });
         button("copy", detailX + third + 4, y2, third, () -> run(() -> {
             String copy = HudFabricProfiles.freeName(selected, names());
@@ -250,13 +250,13 @@ public final class HudFabricProfilesScreen extends Screen {
 
     private String badge(String name) {
         if (scope != 0) return text(HudFabricModuleProfiles.hasLayout(module(), name) ? "with_layout" : "without_layout").getString();
-        if (name.equals(HudFabricProfiles.activeName())) return text(HudFabricProfiles.modified() ? "badge.modified" : "badge.active").getString();
+        if (name.equals(HudFabricProfiles.activeName())) return text("badge.active").getString();
         HudFabricConfig c = preview(name);
         return c == null ? "" : Component.translatable("hudfabric.profiles.count", HudPreview.count(c)).getString();
     }
 
     private int badgeColor(String name) {
-        return scope != 0 || !name.equals(HudFabricProfiles.activeName()) ? MUTED : HudFabricProfiles.modified() ? HudUi.AMBER : HudUi.GREEN;
+        return scope != 0 || !name.equals(HudFabricProfiles.activeName()) ? MUTED : HudUi.GREEN;
     }
 
     private HudFabricConfig preview(String name) {

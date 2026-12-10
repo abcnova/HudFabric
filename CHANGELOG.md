@@ -1,8 +1,18 @@
 # Changelog
 
-## 1.1.0-SNAPSHOT (Beta)
+## 1.1.0
 
-This is a pre-release build of HudFabric 1.1.0. It is published as a beta snapshot for testing; compatibility, configuration, and features may change before stable 1.1.0. Back up your Minecraft configuration before installing. The same changelog applies to all nine grouped JARs; choose the file matching your Minecraft version.
+HudFabric 1.1.0 is the stable release of the redesigned HUD editor. The same changelog applies to all ten grouped JARs; choose the file matching your Minecraft version.
+
+### Fixed since the 1.1.0 beta
+
+- Settings export and import now open the Windows/operating-system file dialog inside Minecraft. Exported files land in the chosen folder; imports restore settings, layouts, keybindings, and full/module profiles. Cancelling, invalid files, and folders without write access show a clear message and change nothing. The current configuration is backed up before an import is applied.
+- Crosshair and reference-image import open the file dialog again (it could not open inside Minecraft before). Minecraft 26.3 uses SDL's file dialog.
+- HUD profiles save reliably: position, size, visibility, and module options stay with each profile across switching and restarts. The active profile saves itself; existing beta profiles are kept.
+- The held item in the Armor/Durability HUD shows the same percentage as armor, with aligned icon, value, percentage, and bar. Items without durability no longer leave an old value behind.
+- The scoreboard aligns title, names, and right-aligned scores, grows with long or changing entries, and uses the same rounding and spacing as the other modules.
+- Settings pages were checked one by one at several window sizes and GUI scales: labels that do not fit are shortened with the full name as a tooltip, module tiles use short names, the color page and pixel editor no longer collapse or overlap in small windows, and scrolled settings stay below their heading.
+- Added a separately compiled Minecraft 26.4 build for Mojang's updated GUI, text, texture, and HUD APIs.
 
 ### Editor and profiles
 
@@ -26,11 +36,11 @@ This is a pre-release build of HudFabric 1.1.0. It is published as a beta snapsh
 
 - Migrates settings from 1.0.9 and saves configuration with safer validation, temporary-file replacement, and backups for malformed local settings.
 - Includes English, German, French, and Spanish translations across the maintained targets. Other Minecraft languages use HudFabric's English fallback.
-- Includes nine grouped JARs for 17 Minecraft targets, 1.21 through 1.21.11 and 26.1 through 26.3. Match the filename to your Minecraft version.
+- Includes ten grouped JARs for 18 Minecraft targets, 1.21 through 1.21.11 and 26.1 through 26.4. Match the filename to your Minecraft version.
 
 ### Links
 
-[GitHub source](https://github.com/abcnova/HudFabric) · [Snapshot release](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0-SNAPSHOT) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
+[GitHub source](https://github.com/abcnova/HudFabric) · [GitHub release 1.1.0](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
 ## 1.0.9
 

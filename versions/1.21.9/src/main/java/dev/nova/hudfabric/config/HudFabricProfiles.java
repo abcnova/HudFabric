@@ -9,6 +9,23 @@ public final class HudFabricProfiles {
     private static final int MAX_PROFILES = 32;
     private static String editingName = "";
     private static String undoCode, undoActive;
+    private static boolean suspended;
+
+    /** Keeps the active profile equal to the current HUD; called on every save. */
+    static void syncActive(HudFabricConfig config) {
+        if (suspended || config != HudFabricClient.config || config.activeProfileName == null || !config.namedProfiles.containsKey(config.activeProfileName)) return;
+        try { config.namedProfiles.put(config.activeProfileName, HudFabricClient.exportSettingsShareCode()); }
+        catch (RuntimeException ignored) { } // key bindings are not ready during the very first load
+    }
+
+    /** Applies settings without writing them into the profile that is being left. */
+    static void quietly(Runnable action) {
+        boolean before = suspended;
+        suspended = true;
+        try { action.run(); } finally { suspended = before; }
+    }
+
+    public static String checkName(String name) { return validName(name); }
 
     /** Starting points for a new profile. */
     public enum Template {
@@ -71,9 +88,19 @@ public final class HudFabricProfiles {
     }
 
     /** True when the HUD was changed since the active profile was saved or loaded. */
-    public static boolean modified() {
-        String code = HudFabricClient.config.namedProfiles.get(activeName());
-        return code != null && !code.equals(HudFabricClient.exportSettingsShareCode());
+    public static boolean modified() { return false; } // the active profile saves itself
+
+    /** Restores a settings backup: settings and keys first, then the profiles from the file. */
+    public static void restore(HudFabricSettingsFile.Backup backup) {
+        HudFabricConfig config = HudFabricClient.config;
+        rememberUndo();
+        quietly(() -> {
+            HudFabricClient.importSettingsLocalJson(backup.settingsJson());
+            config.namedProfiles.putAll(backup.profiles());
+            config.namedModuleProfiles.putAll(backup.moduleProfiles());
+            config.activeProfileName = backup.activeProfile();
+        });
+        config.save();
     }
 
     public static void rememberUndo() { undoCode = HudFabricClient.exportSettingsShareCode(); undoActive = activeName(); }
@@ -81,7 +108,8 @@ public final class HudFabricProfiles {
 
     public static void undo() {
         if (undoCode == null) return;
-        HudFabricClient.importSettingsShareCode(undoCode);
+        String code = undoCode;
+        quietly(() -> HudFabricClient.importSettingsShareCode(code));
         HudFabricClient.config.activeProfileName = HudFabricClient.config.namedProfiles.containsKey(undoActive) ? undoActive : "";
         undoCode = null;
         HudFabricClient.config.save();
@@ -155,7 +183,8 @@ public final class HudFabricProfiles {
         String code = HudFabricClient.config.namedProfiles.get(clean);
         if (code == null) throw new IllegalArgumentException("HUD profile does not exist.");
         rememberUndo();
-        HudFabricClient.importSettingsShareCode(code);
+        syncActive(HudFabricClient.config);
+        quietly(() -> HudFabricClient.importSettingsShareCode(code));
         HudFabricClient.config.activeProfileName = clean;
         HudFabricClient.config.save();
     }

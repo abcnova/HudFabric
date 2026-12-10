@@ -62,9 +62,20 @@ public final class HudFabricModuleProfiles {
         catch (IllegalArgumentException e) { return true; }
     }
 
+    /** Checks a stored module profile from an import file, e.g. "stats::My layout". */
+    public static void check(String key, String raw) {
+        int split = key == null ? -1 : key.indexOf("::");
+        if (split < 1) throw new IllegalArgumentException("Invalid module profile name.");
+        parse(key.substring(0, split), validName(key.substring(split + 2)), raw);
+    }
+
     private static JsonObject read(String module, String name) {
         requireModule(module);
-        String raw = HudFabricClient.config.namedModuleProfiles.get(key(module, validName(name)));
+        return parse(module, name, HudFabricClient.config.namedModuleProfiles.get(key(module, validName(name))));
+    }
+
+    private static JsonObject parse(String module, String name, String raw) {
+        requireModule(module);
         if (raw == null || raw.length() > MAX_PROFILE_SIZE) throw new IllegalArgumentException("Module profile does not exist or is invalid.");
         try {
             JsonObject profile = JsonParser.parseString(raw).getAsJsonObject();

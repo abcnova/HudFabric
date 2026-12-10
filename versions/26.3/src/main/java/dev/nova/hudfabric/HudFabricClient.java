@@ -371,6 +371,15 @@ public final class HudFabricClient implements ClientModInitializer {
         mapping.setKey(InputConstants.getKey(value));
     }
 
+    public static String exportSettingsBackupJson() {
+        return dev.nova.hudfabric.config.HudFabricSettingsFile.withProfiles(exportSettingsLocalJson(), config);
+    }
+
+    public static void importSettingsBackup(dev.nova.hudfabric.config.HudFabricSettingsFile.Backup backup) throws java.io.IOException {
+        dev.nova.hudfabric.config.HudFabricSettingsFile.backupCurrent();
+        dev.nova.hudfabric.config.HudFabricProfiles.restore(backup);
+    }
+
     public static String exportSettingsLocalJson() {
         return HudFabricShareCode.encodeLocalJson(config, exportSettingsShareCode());
     }

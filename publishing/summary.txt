@@ -1,1 +1,1 @@
-HudFabric 1.1.0-SNAPSHOT Beta: a client-side Fabric HUD with customizable modules, local profiles, image-based crosshair editing, and nine builds for Minecraft 1.21–26.3. MIT License. Pre-release; features may change before stable 1.1.0.
+HudFabric 1.1.0: a client-side Fabric HUD with customizable modules, local profiles, settings import/export, image-based crosshair editing, and ten builds for Minecraft 1.21–26.4. MIT License.

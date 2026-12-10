@@ -405,6 +405,15 @@ public final class HudFabricClient implements ClientModInitializer {
         if (value != null && !value.isBlank()) mapping.setBoundKey(InputUtil.fromTranslationKey(value));
     }
 
+    public static String exportSettingsBackupJson() {
+        return dev.nova.hudfabric.config.HudFabricSettingsFile.withProfiles(exportSettingsLocalJson(), config);
+    }
+
+    public static void importSettingsBackup(dev.nova.hudfabric.config.HudFabricSettingsFile.Backup backup) throws java.io.IOException {
+        dev.nova.hudfabric.config.HudFabricSettingsFile.backupCurrent();
+        dev.nova.hudfabric.config.HudFabricProfiles.restore(backup);
+    }
+
     public static String exportSettingsLocalJson() {
         return HudFabricShareCode.encodeLocalJson(config, exportSettingsShareCode());
     }

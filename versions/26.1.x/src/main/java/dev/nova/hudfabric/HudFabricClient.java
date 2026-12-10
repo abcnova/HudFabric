@@ -341,6 +341,15 @@ if (offhand.getItem() instanceof ArrowItem) activeArrow = offhand.copy();
     public static void importSettingsShareCode(String code) { Map<String,String> keys=HudFabricShareCode.decodeAndApply(code,config); applyKey(openConfigKey,keys.get("openEditor")); applyKey(moveHudEditorKey,keys.get("moveEditorButton")); applyKey(editNoteBoardKey,keys.get("editNoteBoard")); applyKey(toggleScoreboardKey, keys.get("toggle_scoreboard")); applyKey(toggleStatsKey, keys.get("toggle_stats")); applyKey(toggleCoordsKey, keys.get("toggle_coords")); applyKey(toggleEffectsKey, keys.get("toggle_effects")); applyKey(toggleEquipmentKey, keys.get("toggle_equipment")); applyKey(toggleCpsKey, keys.get("toggle_cps")); applyKey(toggleCountersKey, keys.get("toggle_counters")); applyKey(toggleNotesKey, keys.get("toggle_notes")); applyKey(toggleJumpResetKey, keys.get("toggle_jump_reset")); Minecraft.getInstance().options.save(); saveActiveServerProfile(); }
     private static void applyKey(KeyMapping mapping,String value) { if(value!=null&&!value.isBlank()) mapping.setKey(InputConstants.getKey(value)); }
 
+    public static String exportSettingsBackupJson() {
+        return dev.nova.hudfabric.config.HudFabricSettingsFile.withProfiles(exportSettingsLocalJson(), config);
+    }
+
+    public static void importSettingsBackup(dev.nova.hudfabric.config.HudFabricSettingsFile.Backup backup) throws java.io.IOException {
+        dev.nova.hudfabric.config.HudFabricSettingsFile.backupCurrent();
+        dev.nova.hudfabric.config.HudFabricProfiles.restore(backup);
+    }
+
     public static String exportSettingsLocalJson() {
         return HudFabricShareCode.encodeLocalJson(config, exportSettingsShareCode());
     }

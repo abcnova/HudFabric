@@ -44,13 +44,14 @@ final class FlatButton extends Button {
         HudUi.outline(context, x, y, w, h, 4, edge);
         if (selected && (icon != null || subtitle != null)) context.fill(x + 1, y + 4, x + 3, y + h - 4, HudUi.CYAN);
         Font font = Minecraft.getInstance().font;
+        anyCut = false;
         int color = !active ? 0xFF6C7A8C : primary ? 0xFF0B1420 : 0xFFF2F8FA, textY = y + (h - 8) / 2;
         if (toggle != null) {
             context.text(font, fit(font, getMessage().getString(), w - 42), x + 8, textY, color);
             HudUi.toggle(context, x + w - 29, y + (h - 12) / 2, toggle);
         } else if (subtitle != null) {
             context.text(font, fit(font, getMessage().getString(), w - 16), x + 8, y + h / 2 - 10, color);
-            context.text(font, fit(font, subtitle, w - 16), x + 8, y + h / 2 + 2, subtitleColor);
+            context.text(font, plainFit(font, subtitle, w - 16), x + 8, y + h / 2 + 2, subtitleColor);
         } else if (icon != null) {
             boolean draw = HudUi.itemsReady() && h >= 16;
             if (draw) context.fakeItem(new ItemStack(icon), x + 7, y + (h - 16) / 2);
@@ -61,7 +62,21 @@ final class FlatButton extends Button {
         }
     }
 
-    private static String fit(Font font, String label, int available) {
+    private boolean autoTip;
+
+    /** Shortens a label that does not fit and shows the full text as a tooltip instead. */
+    private String fit(Font font, String label, int available) {
+        int width = Math.max(8, available);
+        boolean cut = font.width(label) > width;
+        if (cut && !autoTip) { setTooltip(net.minecraft.client.gui.components.Tooltip.create(net.minecraft.network.chat.Component.literal(label))); autoTip = true; }
+        else if (!cut && autoTip && !anyCut) { setTooltip(null); autoTip = false; }
+        anyCut |= cut;
+        return cut ? font.plainSubstrByWidth(label, Math.max(4, width - font.width("…"))) + "…" : label;
+    }
+
+    private boolean anyCut;
+
+    private static String plainFit(Font font, String label, int available) {
         int width = Math.max(8, available);
         return font.width(label) > width ? font.plainSubstrByWidth(label, Math.max(4, width - font.width("…"))) + "…" : label;
     }
