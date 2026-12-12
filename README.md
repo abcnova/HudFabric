@@ -4,7 +4,7 @@
 
 # HudFabric
 
-HudFabric is a client-side Fabric HUD mod by **ABC_Nova**. It provides a clean,
+HudFabric is a client-side Fabric HUD mod by **Nova** (**ABC_Nova**). It provides a clean,
 modular editor for the scoreboard, FPS/ping, coordinates and biome, potion
 effects, CPS, crosshair, block outline, armor/tool durability, an inventory
 counter, and a movable in-game note board.
@@ -80,7 +80,7 @@ Gradle `build` task inside the matching version directory.
 
 ## Privacy
 
-The public project uses only the creator identity **ABC_Nova**. No private
+The public creator name is **Nova**; the public account handle is **ABC_Nova**. No private
 profile information is required by the mod.
 
 The note board is personal and saved in the local client configuration; it is
@@ -88,5 +88,5 @@ not synchronized to other players or the server.
 
 ## License
 
-HudFabric is available under the MIT License. See `THIRD_PARTY_NOTICES.md` for
+HudFabric is available under the MIT License, with copyright credited to **Nova (ABC_Nova)**. See `THIRD_PARTY_NOTICES.md` for
 credits related to referenced open-source projects.

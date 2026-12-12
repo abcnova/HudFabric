@@ -48,7 +48,7 @@ jar {
         attributes(
                 "Implementation-Title": "HudFabric",
                 "Implementation-Version": project.version,
-                "Implementation-Vendor": "ABC_Nova"
+                "Implementation-Vendor": "Nova (ABC_Nova)"
         )
     }
 

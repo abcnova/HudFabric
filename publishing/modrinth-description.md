@@ -2,6 +2,8 @@
 
 HudFabric 1.1.0 brings a redesigned client-side Fabric HUD editor and customizable HUD modules.
 
+Maintained by **Nova** ([ABC_Nova on GitHub](https://github.com/abcnova)).
+
 [GitHub source](https://github.com/abcnova/HudFabric) · [1.1.0 release](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
 ## Highlights in 1.1.0
@@ -21,4 +23,4 @@ Ten grouped JARs cover 18 Minecraft targets from 1.21 through 1.21.11 and 26.1 t
 
 ## License and languages
 
-HudFabric is open source under the MIT License. English, German, French, and Spanish are included; other Minecraft languages use the English fallback.
+HudFabric is open source under the MIT License. Copyright © 2026 Nova (ABC_Nova). English, German, French, and Spanish are included; other Minecraft languages use the English fallback.

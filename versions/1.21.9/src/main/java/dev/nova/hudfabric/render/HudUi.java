@@ -32,7 +32,7 @@ public final class HudUi {
         round(context, contentLeft, top + 48, contentW, h - 86, 6, 0x90141B28);
         Draw.texture(context, Identifier.of("hudfabric", "icon/icon.png"), left + 14, top + 14, 26, 26, 128);
         Draw.text(context, textRenderer, "HudFabric", left + 48, top + 17, 0xFFF2F8FA);
-        Draw.text(context, textRenderer, "by ABC_Nova", left + 48, top + 29, 0xFF6C7A8C);
+        Draw.text(context, textRenderer, "by Nova", left + 48, top + 29, 0xFF6C7A8C);
         Draw.text(context, textRenderer, title, contentLeft + 10, top + 18, 0xFFF2F8FA);
         Draw.text(context, textRenderer, subtitle, contentLeft + 10, top + 31, subtitleColor);
     }

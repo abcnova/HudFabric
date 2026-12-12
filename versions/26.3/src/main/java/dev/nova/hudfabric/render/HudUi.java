@@ -33,7 +33,7 @@ public final class HudUi {
         round(context, contentLeft, top + 48, contentW, h - 86, 6, 0x90141B28);
         context.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("hudfabric", "icon/icon.png"), left + 14, top + 14, 0, 0, 26, 26, 128, 128, 128, 128);
         context.text(font, "HudFabric", left + 48, top + 17, 0xFFF2F8FA);
-        context.text(font, "by ABC_Nova", left + 48, top + 29, 0xFF6C7A8C);
+        context.text(font, "by Nova", left + 48, top + 29, 0xFF6C7A8C);
         context.text(font, title, contentLeft + 10, top + 18, 0xFFF2F8FA);
         context.text(font, subtitle, contentLeft + 10, top + 31, subtitleColor);
     }

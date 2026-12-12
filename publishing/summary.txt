@@ -1,1 +1,1 @@
-HudFabric 1.1.0: a client-side Fabric HUD with customizable modules, local profiles, settings import/export, image-based crosshair editing, and ten builds for Minecraft 1.21–26.4. MIT License.
+HudFabric 1.1.0 by Nova (ABC_Nova): a client-side Fabric HUD with customizable modules, local profiles, settings import/export, image-based crosshair editing, and ten builds for Minecraft 1.21–26.4. MIT License.

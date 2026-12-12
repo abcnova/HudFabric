@@ -5,7 +5,7 @@
   "name": "HudFabric",
   "description": "Client-side Fabric HUD editor with movable modules, a custom crosshair, HUD profiles, local settings import/export, and server-specific layouts.",
   "authors": [
-    "ABC_Nova"
+    "Nova"
   ],
   "license": "MIT",
   "icon": "assets/hudfabric/icon/icon.png",
