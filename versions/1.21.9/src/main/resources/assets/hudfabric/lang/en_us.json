@@ -297,5 +297,6 @@
   "hudfabric.share.cancelled": "Cancelled – nothing changed",
   "hudfabric.share.invalid": "Not a valid HudFabric file – nothing changed",
   "hudfabric.share.folder_locked": "This folder is read-only – nothing saved",
-  "hudfabric.share.import_error": "Import failed – nothing changed"
+  "hudfabric.share.import_error": "Import failed – nothing changed",
+  "hudfabric.toggle.scoreboard_auto_width": "Automatic scoreboard width"
 }

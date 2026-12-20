@@ -426,11 +426,7 @@ public final class HudFabricRenderer {
     }
 
     private static void renderEffectsPanel(GuiGraphicsExtractor context, Font textRenderer, HudFabricConfig config, List<EffectLine> lines) {
-        int width = config.effectsWidth;
-        for (EffectLine line : lines) {
-            width = Math.max(width, textRenderer.width(line.name) + textRenderer.width(line.duration) + 48);
-        }
-        width = Math.max(110, width);
+        int width = Math.max(110, config.effectsWidth);
         int rowHeight = config.effectsDurationBars ? 26 : 22;
         int height = 8 + lines.size() * rowHeight;
         context.pose().pushMatrix();
@@ -442,8 +438,8 @@ public final class HudFabricRenderer {
             HudUi.round(context, 7, y - 1, 20, 20, 3, 0x70000000);
             HudUi.outline(context, 7, y - 1, 20, 20, 3, HudUi.withAlpha(line.color, 0xA0));
             context.blitSprite(GuiPipeline.TEXTURED, line.icon, 8, y, 18, 18);
-            context.text(textRenderer, line.name, 31, y + 1, config.effectsText);
-            context.text(textRenderer, line.duration, 31, y + 11, line.ticks < 0 || line.ticks >= 600 ? HudUi.muted(config.effectsText) : line.ticks >= 200 ? HudUi.AMBER : HudUi.RED);
+            context.text(textRenderer, trimToWidth(textRenderer, line.name, width - 39), 31, y + 1, config.effectsText);
+            context.text(textRenderer, trimToWidth(textRenderer, line.duration, width - 39), 31, y + 11, line.ticks < 0 || line.ticks >= 600 ? HudUi.muted(config.effectsText) : line.ticks >= 200 ? HudUi.AMBER : HudUi.RED);
             if (config.effectsDurationBars) {
                 int barWidth = Math.max(0, width - 38);
                 HudUi.bar(context, 31, y + 21, barWidth, 3, line.progress, line.color);
@@ -455,12 +451,7 @@ public final class HudFabricRenderer {
 
     /** Wide enough for value and percent of every row, but never narrower than the configured width. */
     public static int equipmentPanelWidth(Font font, HudFabricConfig config, List<ItemStack> stacks) {
-        int width = config.equipmentWidth;
-        for (ItemStack stack : stacks) {
-            int max = Math.max(1, stack.getMaxDamage()), left = Math.max(0, max - stack.getDamageValue());
-            width = Math.max(width, 30 + font.width(left + "/" + max) + 10 + font.width("100%") + 8);
-        }
-        return width;
+        return config.equipmentWidth;
     }
 
     private static void renderEquipmentPanel(GuiGraphicsExtractor context, Font textRenderer, HudFabricConfig config, List<ItemStack> stacks) {
@@ -480,7 +471,7 @@ public final class HudFabricRenderer {
             float fraction = left / (float) max;
             int barW = width - 38;
             String percent = Math.round(fraction * 100) + "%";
-            context.text(textRenderer, left + "/" + max, 30, y + 1, config.equipmentText);
+            context.text(textRenderer, trimToWidth(textRenderer, left + "/" + max, width - 46 - textRenderer.width(percent)), 30, y + 1, config.equipmentText);
             context.text(textRenderer, percent, width - 8 - textRenderer.width(percent), y + 1, durabilityColor(fraction));
             HudUi.bar(context, 30, y + 12, barW, 4, fraction, durabilityColor(fraction));
             y += rowHeight;
@@ -492,11 +483,7 @@ public final class HudFabricRenderer {
         if (lines.isEmpty()) {
             return;
         }
-        int width = 0;
-        for (String line : lines) {
-            width = Math.max(width, textRenderer.width(line));
-        }
-        width = Math.max(preferredWidth, Math.max(76, width + 16));
+        int width = Math.max(76, preferredWidth);
         int height = 8 + lines.size() * 11;
         context.pose().pushMatrix();
         context.pose().translate(x, y);
@@ -504,6 +491,7 @@ public final class HudFabricRenderer {
         HudUi.panel(context, width, height, radius, background, HudUi.CYAN);
         int lineY = 5;
         for (String line : lines) {
+            line = trimToWidth(textRenderer, line, width - 16);
             int colon = line.indexOf(':');
             if (colon > 0) {
                 String label = line.substring(0, colon);
@@ -556,10 +544,13 @@ public final class HudFabricRenderer {
         List<BoardRow> rows = boardRows(client, config);
         if (rows.isEmpty()) return new int[] {0, 0};
         Font font = client.font;
-        int available = Math.max(48, Math.round((guiWidth - 4) / Math.max(0.5f, config.scoreboardScale)));
-        int width = Math.max(config.scoreboardWidth, font.width(boardTitle(client)) + 20);
-        for (BoardRow row : rows) width = Math.max(width, font.width(row.name()) + 12 + font.width(row.score()) + 18);
-        return new int[] {Math.min(available, width), 22 + rows.size() * 11};
+        int available = Math.max(1, (int) Math.floor(guiWidth / Math.max(0.5f, config.scoreboardScale)));
+        int preferred = config.scoreboardWidth;
+        if (config.scoreboardAutoWidth) {
+            preferred = Math.max(preferred, font.width(boardTitle(client)) + 20);
+            for (BoardRow row : rows) preferred = Math.max(preferred, font.width(row.name()) + font.width(row.score()) + 30);
+        }
+        return new int[] {Math.min(available, preferred), 22 + rows.size() * 11};
     }
 
     public static void renderBoardAt(GuiGraphicsExtractor context, Minecraft client, HudFabricConfig config) { renderScoreboard(context, client, config); }

@@ -297,5 +297,6 @@
   "hudfabric.share.cancelled": "Annulé – rien modifié",
   "hudfabric.share.invalid": "Fichier HudFabric non valide – rien modifié",
   "hudfabric.share.folder_locked": "Dossier protégé en écriture – rien enregistré",
-  "hudfabric.share.import_error": "Échec de l’import – rien modifié"
+  "hudfabric.share.import_error": "Échec de l’import – rien modifié",
+  "hudfabric.toggle.scoreboard_auto_width": "Largeur automatique du tableau"
 }

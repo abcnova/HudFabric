@@ -38,6 +38,7 @@ public final class HudFabricConfig {
     public int scoreboardX = 300;
     public int scoreboardY = 34;
     public int scoreboardWidth = 168;
+    public boolean scoreboardAutoWidth = true;
     public int scoreboardMaxRows = 15;
     public int scoreboardRadius = 5;
     public int scoreboardBackground = 0xB0101218;
@@ -219,11 +220,14 @@ public final class HudFabricConfig {
 
     public static HudFabricConfig load() {
         if (Files.exists(PATH)) {
-            try (Reader reader = Files.newBufferedReader(PATH)) {
-                HudFabricConfig loaded = GSON.fromJson(reader, HudFabricConfig.class);
+            try {
+                HudFabricConfig loaded = GSON.fromJson(Files.readString(PATH), HudFabricConfig.class);
                 if (loaded != null) {
+                    int previousVersion = loaded.configVersion;
                     loaded.migrate();
-                    return loaded.clamped();
+                    loaded.clamped();
+                    if (loaded.configVersion != previousVersion) loaded.save();
+                    return loaded;
                 }
                 throw new com.google.gson.JsonParseException("Empty HudFabric config");
             } catch (IOException | RuntimeException ignored) {
@@ -246,6 +250,8 @@ public final class HudFabricConfig {
     }
 
     public void save() {
+        // Never overwrite a config created by a newer schema with this older build.
+        if (configVersion > 23) return;
         Path temporary = PATH.resolveSibling("hudfabric.json.tmp");
         try {
             Files.createDirectories(PATH.getParent());
@@ -415,7 +421,6 @@ public final class HudFabricConfig {
             crosshairThickness = 1;
             crosshairColor = 0xFFEAF0FF;
             configVersion = 2;
-            save();
         }
         if (configVersion < 3) {
             scoreboardAccent = 0xFF66E3FF;
@@ -424,20 +429,17 @@ public final class HudFabricConfig {
             statsRadius = 0;
             crosshairDot = false;
             configVersion = 3;
-            save();
         }
         if (configVersion < 4) {
             crosshairMode = customCrosshair ? CROSSHAIR_CROSS : CROSSHAIR_VANILLA;
             scoreboardRadius = 0;
             statsRadius = 0;
             configVersion = 4;
-            save();
         }
         if (configVersion < 5) {
             scoreboardServerColors = true;
             autoRespawn = false;
             configVersion = 5;
-            save();
         }
         if (configVersion < 6) {
             customBlockOutline = false;
@@ -446,7 +448,6 @@ public final class HudFabricConfig {
                 serverProfiles = new LinkedHashMap<>();
             }
             configVersion = 6;
-            save();
         }
         if (configVersion < 7) {
             coordsEnabled = true;
@@ -469,7 +470,6 @@ public final class HudFabricConfig {
             equipmentWidth = 150;
             equipmentRadius = 0;
             configVersion = 7;
-            save();
         }
         if (configVersion < 8) {
             coordsBackground = 0x98101218;
@@ -487,14 +487,12 @@ public final class HudFabricConfig {
             equipmentText = 0xFFEAF0FF;
             autoReconnect = false;
             configVersion = 8;
-            save();
         }
         if (configVersion < 9) {
             crosshairOutline = true;
             crosshairOutlineThickness = 1;
             crosshairOutlineColor = 0xD0000000;
             configVersion = 9;
-            save();
         }
         if (configVersion < 10) {
             cpsEnabled = true;
@@ -511,7 +509,6 @@ public final class HudFabricConfig {
             autoRespawnDelayTicks = 30;
             autoReconnectDelaySeconds = 5;
             configVersion = 10;
-            save();
         }
         if (configVersion < 11) {
             equipmentMode = 0;
@@ -520,7 +517,6 @@ public final class HudFabricConfig {
             equipmentWarning = false;
             equipmentWarningPercent = 10;
             configVersion = 11;
-            save();
         }
         if (configVersion < 12) {
             equipmentHotbarX = -1;
@@ -528,28 +524,26 @@ public final class HudFabricConfig {
             equipmentHotbarBackground = true;
             crosshairIndicator = true;
             configVersion = 12;
-            save();
         }
         if (configVersion < 13) {
             equipmentHotbarSeparate = false;
             equipmentSlotX = new int[]{-1, -1, -1, -1};
             equipmentSlotY = new int[]{-1, -1, -1, -1};
             configVersion = 13;
-            save();
         }
         if (configVersion < 14) {
             jumpResetEnabled = false; jumpResetX = 210; jumpResetY = 90; jumpResetScale = 1.0f;
             jumpResetBackground = 0xC0101218; jumpResetText = 0xFFEAF0FF; jumpResetDisplayTicks = 50;
-            configVersion = 14; save();
+            configVersion = 14;
         }
         if (configVersion < 15) {
             jumpResetMode = 0; jumpResetWidth = 128; jumpResetRadius = 6; jumpResetDisplayTicks = 30;
-            configVersion = 15; save();
+            configVersion = 15;
         }
         if (configVersion < 16) {
             equipmentHotbarX = -1; equipmentHotbarY = -1;
             equipmentSlotX = new int[]{-1, -1, -1, -1}; equipmentSlotY = new int[]{-1, -1, -1, -1};
-            configVersion = 16; save();
+            configVersion = 16;
         }
         if (configVersion < 17) {
             equipmentBreakWarningEnabled = false;
@@ -559,42 +553,36 @@ public final class HudFabricConfig {
             inventoryCountersX = 8; inventoryCountersY = 174; inventoryCountersScale = 1.0f;
             noteBoardEnabled = false;
             noteBoardX = 8; noteBoardY = 212; noteBoardScale = 1.0f; noteBoardText = "";
-            configVersion = 17; save();
+            configVersion = 17;
         }
         if (configVersion < 18) {
             hudEditorButtonX = -1;
             hudEditorButtonY = -1;
             configVersion = 18;
-            save();
         }
         if (configVersion < 19) {
             if (namedProfiles == null) namedProfiles = new LinkedHashMap<>();
             if (namedModuleProfiles == null) namedModuleProfiles = new LinkedHashMap<>();
             if (activeProfileName == null) activeProfileName = "";
             configVersion = 19;
-            save();
         }
         if (configVersion < 20) {
             coordsShowX = true; coordsShowY = true; coordsShowZ = true; coordsShowBiome = true;
             configVersion = 20;
-            save();
         }
         if (configVersion < 21) {
             hideHudInScreens = false;
             configVersion = 21;
-            save();
         }
         if (configVersion < 22) {
             coordsShowLight = false;
             coordsShowTime = false;
             configVersion = 22;
-            save();
         }
         if (configVersion < 23) {
             statsDisplayMode = 0;
             cpsDisplayMode = 0;
             configVersion = 23;
-            save();
         }
     }
 
@@ -617,6 +605,48 @@ public final class HudFabricConfig {
     }
 
     public static final class ServerProfile {
+        // Complete module settings for new profiles. Older profiles retain their legacy fields.
+        public com.google.gson.JsonObject moduleSettings;
+
+        private static boolean isModuleSetting(java.lang.reflect.Field field) {
+            if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) return false;
+            String name = field.getName();
+            return name.startsWith("scoreboard") || name.startsWith("stats") || name.startsWith("coords")
+                    || name.startsWith("effects") || name.startsWith("equipment") || name.startsWith("cps")
+                    || name.startsWith("inventoryCounters") || name.startsWith("noteBoard")
+                    || name.startsWith("referenceImage") || name.startsWith("crosshair") || name.startsWith("jumpReset")
+                    || name.equals("customCrosshair") || name.equals("hideVanillaCrosshair")
+                    || name.equals("hideVanillaScoreboard") || name.equals("hideVanillaEffects")
+                    || name.equals("customBlockOutline") || name.equals("blockOutlineColor");
+        }
+
+        private static com.google.gson.JsonObject captureModules(HudFabricConfig config) {
+            com.google.gson.JsonObject result = new com.google.gson.JsonObject();
+            for (java.lang.reflect.Field field : HudFabricConfig.class.getFields()) {
+                if (!isModuleSetting(field)) continue;
+                try {
+                    result.add(field.getName(), GSON.toJsonTree(field.get(config)));
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException("Cannot save HUD setting", e);
+                }
+            }
+            return result;
+        }
+
+        private void restoreModules(HudFabricConfig config) {
+            if (moduleSettings == null) return;
+            for (java.lang.reflect.Field field : HudFabricConfig.class.getFields()) {
+                if (!isModuleSetting(field) || !moduleSettings.has(field.getName())) continue;
+                try {
+                    com.google.gson.JsonElement value = moduleSettings.get(field.getName());
+                    if (value.isJsonNull() && field.getType().isPrimitive()) continue;
+                    field.set(config, GSON.fromJson(value, field.getGenericType()));
+                } catch (IllegalAccessException | RuntimeException ignored) {
+                    // A malformed individual setting must not prevent the rest of the profile loading.
+                }
+            }
+        }
+
         public int scoreboardMode;
         public float scoreboardScale;
         public int scoreboardX;
@@ -687,6 +717,7 @@ public final class HudFabricConfig {
 
         static ServerProfile from(HudFabricConfig config) {
             ServerProfile profile = new ServerProfile();
+            profile.moduleSettings = captureModules(config);
             profile.scoreboardMode = config.scoreboardMode;
             profile.scoreboardScale = config.scoreboardScale;
             profile.scoreboardX = config.scoreboardX;
@@ -864,7 +895,8 @@ public final class HudFabricConfig {
             config.crosshairOutlineColor = crosshairOutlineColor;
             if (crosshairPixels != null && crosshairPixels.length == 17 * 17) config.crosshairPixels = crosshairPixels.clone();
             config.crosshairBrushColor = crosshairBrushColor != 0 ? crosshairBrushColor : config.crosshairBrushColor;
-            // Global preference; do not overwrite it with stale server data.
+            // Apply the complete snapshot last, retaining compatibility with older profiles.
+            restoreModules(config);
         }
     }
 }

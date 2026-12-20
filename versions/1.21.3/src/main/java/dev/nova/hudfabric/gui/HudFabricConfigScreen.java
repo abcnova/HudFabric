@@ -53,6 +53,10 @@ public final class HudFabricConfigScreen extends Screen {
     private DragTarget dragTarget = DragTarget.NONE;
     private int dragOffsetX;
     private int dragOffsetY;
+    private double resizePointerX, resizePointerY;
+    private boolean resizeReady;
+    private float resizeScale, resizeBaseHeight, resizeBaseWidth;
+    private int resizeX, resizeY;
     private int draggedEquipmentSlot = -1;
     private int settingsScroll;
     private int settingsMaxScroll;
@@ -378,6 +382,8 @@ public final class HudFabricConfigScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!settingsOpen && mouseY >= height - 36) return super.mouseClicked(mouseX, mouseY, button);
+        resizePointerX = mouseX; resizePointerY = mouseY; resizeReady = false;
         if (settingsOpen) {
             if (page == SettingsPage.CROSSHAIR && pixelEditorOpen && button == 0 && selectPixelPalette(mouseX, mouseY)) return true;
             if (page == SettingsPage.CROSSHAIR && pixelEditorOpen && (button == 0 || button == 1) && paintPixel(mouseX, mouseY, button == 1)) { pixelPainting=true; pixelErase=button == 1; return true; }
@@ -524,49 +530,20 @@ public final class HudFabricConfigScreen extends Screen {
                 config.inventoryCountersX = clamp((int) mouseX - dragOffsetX, 0, Math.max(0, width - Math.round(counterWidth(config) * config.inventoryCountersScale)));
                 config.inventoryCountersY = clamp((int) mouseY - dragOffsetY, 0, Math.max(0, height - Math.round(24 * config.inventoryCountersScale))); return true;
             }
-            case COUNTERS_RESIZE -> {
-                config.inventoryCountersScale = clamp(((float) mouseY - config.inventoryCountersY) / 24.0f, 0.5f, 2.5f); return true;
-            }
+            case COUNTERS_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
             case NOTE_MOVE -> {
                 config.noteBoardX = clamp((int) mouseX - dragOffsetX, 0, Math.max(0, width - Math.round(noteBoardWidth(config) * config.noteBoardScale)));
                 config.noteBoardY = clamp((int) mouseY - dragOffsetY, 0, Math.max(0, height - Math.round(noteBoardHeight(config) * config.noteBoardScale))); return true;
             }
-            case NOTE_RESIZE -> {
-                config.noteBoardScale = clamp(((float) mouseY - config.noteBoardY) / (float) noteBoardHeight(config), 0.5f, 2.5f); return true;
-            }
-            case CPS_RESIZE -> {
-                config.cpsWidth = clamp(Math.round(((float) mouseX - config.cpsX) / Math.max(0.5f, config.cpsScale)), 72, 240);
-                config.cpsScale = clamp(((float) mouseY - config.cpsY) / config.cpsPanelHeight(), 0.5f, 2.5f); return true;
-            }
+            case NOTE_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
+            case CPS_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
             case JUMP_RESET_MOVE -> { config.jumpResetX = clamp((int) mouseX - dragOffsetX, 0, Math.max(0, width - Math.round(config.jumpResetWidth * config.jumpResetScale))); config.jumpResetY = clamp((int) mouseY - dragOffsetY, 0, Math.max(0, height - Math.round(24 * config.jumpResetScale))); return true; }
-            case JUMP_RESET_RESIZE -> { config.jumpResetWidth = clamp(Math.round(((float) mouseX - config.jumpResetX) / Math.max(0.5f, config.jumpResetScale)), 92, 260); config.jumpResetScale = clamp(((float) mouseY - config.jumpResetY) / 24.0f, 0.5f, 2.5f); return true; }
-            case SCOREBOARD_RESIZE -> {
-                int rawWidth = Math.round(((float) mouseX - config.scoreboardX) / Math.max(0.5f, config.scoreboardScale));
-                config.scoreboardWidth = clamp(rawWidth, 90, 420);
-                float newScale = ((float) mouseY - config.scoreboardY) / Math.max(42, scoreboardBaseHeight());
-                config.scoreboardScale = clamp(newScale, 0.5f, 2.5f);
-                return true;
-            }
-            case STATS_RESIZE -> {
-                float newScale = Math.max(((float) mouseX - config.statsX) / 82.0f, ((float) mouseY - config.statsY) / 32.0f);
-                config.statsScale = clamp(newScale, 0.5f, 2.5f);
-                return true;
-            }
-            case COORDS_RESIZE -> {
-                config.coordsWidth = clamp(Math.round(((float) mouseX - config.coordsX) / Math.max(0.5f, config.coordsScale)), (config.coordsShowLight || config.coordsShowTime) ? 116 : 92, 280);
-                config.coordsScale = clamp(((float) mouseY - config.coordsY) / 52.0f, 0.5f, 2.5f);
-                return true;
-            }
-            case EFFECTS_RESIZE -> {
-                config.effectsWidth = clamp(Math.round(((float) mouseX - config.effectsX) / Math.max(0.5f, config.effectsScale)), 110, 320);
-                config.effectsScale = clamp(((float) mouseY - config.effectsY) / 74.0f, 0.5f, 2.5f);
-                return true;
-            }
-            case EQUIPMENT_RESIZE -> {
-                config.equipmentWidth = clamp(Math.round(((float) mouseX - config.equipmentX) / Math.max(0.5f, config.equipmentScale)), 120, 320);
-                config.equipmentScale = clamp(((float) mouseY - config.equipmentY) / 96.0f, 0.5f, 2.5f);
-                return true;
-            }
+            case JUMP_RESET_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
+            case SCOREBOARD_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
+            case STATS_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
+            case COORDS_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
+            case EFFECTS_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
+            case EQUIPMENT_RESIZE -> { return resizeModule(config, mouseX, mouseY); }
             default -> {
             }
         }
@@ -601,11 +578,12 @@ public final class HudFabricConfigScreen extends Screen {
         context.fill(0, 0, width, height, settingsOpen ? 0xA0000000 : 0x70000000);
         if (!settingsOpen) {
             renderHudCanvas(context);
+            // Keep the editor toolbar above every draggable HUD preview.
+            context.fill(0, height - 36, width, height, 0xFF101A26);
         }
         if (settingsOpen) {
             renderSettingsPanel(context, mouseX, mouseY);
         } else {
-            context.fill(0, height - 36, width, height, 0xD0101A26);
             int available = width - 278;
             if (available >= 80) Draw.text(context, textRenderer, trimToWidth(tr("editor.help").getString(), available), 10, height - 22, 0xFFB8C0D4);
         }
@@ -1087,6 +1065,50 @@ public final class HudFabricConfigScreen extends Screen {
                 .toList();
     }
 
+    // Resize from the original click and dimensions to prevent cumulative drift.
+    private boolean resizeModule(HudFabricConfig c, double mouseX, double mouseY) {
+        if (!resizeReady) {
+            float[] bounds = switch (dragTarget) {
+                case SCOREBOARD_RESIZE -> new float[] {c.scoreboardX, c.scoreboardY, c.scoreboardScale, scoreboardWidth(c) / c.scoreboardScale, Math.max(42, scoreboardBaseHeight())};
+                case STATS_RESIZE -> new float[] {c.statsX, c.statsY, c.statsScale, 82, 32};
+                case COORDS_RESIZE -> new float[] {c.coordsX, c.coordsY, c.coordsScale, c.coordsWidth, Math.max(1, coordsHeight(c) / c.coordsScale)};
+                case EFFECTS_RESIZE -> new float[] {c.effectsX, c.effectsY, c.effectsScale, c.effectsWidth, c.effectsDurationBars ? 86 : 74};
+                case EQUIPMENT_RESIZE -> new float[] {c.equipmentX, c.equipmentY, c.equipmentScale, c.equipmentWidth, 96};
+                case CPS_RESIZE -> new float[] {c.cpsX, c.cpsY, c.cpsScale, c.cpsWidth, c.cpsPanelHeight()};
+                case COUNTERS_RESIZE -> new float[] {c.inventoryCountersX, c.inventoryCountersY, c.inventoryCountersScale, counterWidth(c), 24};
+                case NOTE_RESIZE -> new float[] {c.noteBoardX, c.noteBoardY, c.noteBoardScale, noteBoardWidth(c), noteBoardHeight(c)};
+                case JUMP_RESET_RESIZE -> new float[] {c.jumpResetX, c.jumpResetY, c.jumpResetScale, c.jumpResetWidth, 24};
+                default -> null;
+            };
+            if (bounds == null) return false;
+            resizeX = (int) bounds[0]; resizeY = (int) bounds[1];
+            resizeScale = bounds[2]; resizeBaseWidth = bounds[3]; resizeBaseHeight = bounds[4];
+            resizeReady = true;
+        }
+        float dx = (float) (mouseX - resizePointerX), dy = (float) (mouseY - resizePointerY);
+        boolean scaleOnly = dragTarget == DragTarget.STATS_RESIZE || dragTarget == DragTarget.COUNTERS_RESIZE || dragTarget == DragTarget.NOTE_RESIZE;
+        float change = dy / resizeBaseHeight;
+        if (scaleOnly && Math.abs(dx / Math.max(1, resizeBaseWidth)) > Math.abs(change)) change = dx / Math.max(1, resizeBaseWidth);
+        float scale = clamp(resizeScale + change, 0.5f, 2.5f);
+        scale = Math.min(scale, Math.max(0.5f, (height - resizeY) / resizeBaseHeight));
+        if (scaleOnly) scale = Math.min(scale, Math.max(0.5f, (width - resizeX) / Math.max(1f, resizeBaseWidth)));
+        int newWidth = Math.round((resizeBaseWidth * resizeScale + dx) / scale);
+        int x = resizeX, y = resizeY;
+        switch (dragTarget) {
+            case SCOREBOARD_RESIZE -> { if (Math.abs(dx) >= 1) { c.scoreboardAutoWidth = false; c.scoreboardWidth = clamp(newWidth, 90, 420); } c.scoreboardScale = scale; c.scoreboardX = clamp(x, 0, Math.max(0, width - scoreboardWidth(c))); c.scoreboardY = clamp(y, 0, Math.max(0, height - scoreboardHeight(c))); }
+            case STATS_RESIZE -> { c.statsScale = scale; c.statsX = clamp(x, 0, Math.max(0, width - statsWidth(c))); c.statsY = clamp(y, 0, Math.max(0, height - statsHeight(c))); }
+            case COORDS_RESIZE -> { c.coordsWidth = clamp(newWidth, (c.coordsShowLight || c.coordsShowTime) ? 116 : 92, 280); c.coordsScale = scale; c.coordsX = clamp(x, 0, Math.max(0, width - coordsWidth(c))); c.coordsY = clamp(y, 0, Math.max(0, height - coordsHeight(c))); }
+            case EFFECTS_RESIZE -> { c.effectsWidth = clamp(newWidth, 110, 320); c.effectsScale = scale; c.effectsX = clamp(x, 0, Math.max(0, width - effectsWidth(c))); c.effectsY = clamp(y, 0, Math.max(0, height - effectsHeight(c))); }
+            case EQUIPMENT_RESIZE -> { c.equipmentWidth = clamp(newWidth, 130, 320); c.equipmentScale = scale; c.equipmentX = clamp(x, 0, Math.max(0, width - equipmentWidth(c))); c.equipmentY = clamp(y, 0, Math.max(0, height - equipmentHeight(c))); }
+            case CPS_RESIZE -> { c.cpsWidth = clamp(newWidth, 72, 240); c.cpsScale = scale; c.cpsX = clamp(x, 0, Math.max(0, width - Math.round(c.cpsPanelWidth() * scale))); c.cpsY = clamp(y, 0, Math.max(0, height - Math.round(c.cpsPanelHeight() * scale))); }
+            case COUNTERS_RESIZE -> { c.inventoryCountersScale = scale; c.inventoryCountersX = clamp(x, 0, Math.max(0, width - Math.round(counterWidth(c) * scale))); c.inventoryCountersY = clamp(y, 0, Math.max(0, height - Math.round(24 * scale))); }
+            case NOTE_RESIZE -> { c.noteBoardScale = scale; c.noteBoardX = clamp(x, 0, Math.max(0, width - Math.round(noteBoardWidth(c) * scale))); c.noteBoardY = clamp(y, 0, Math.max(0, height - Math.round(noteBoardHeight(c) * scale))); }
+            case JUMP_RESET_RESIZE -> { c.jumpResetWidth = clamp(newWidth, 92, 260); c.jumpResetScale = scale; c.jumpResetX = clamp(x, 0, Math.max(0, width - Math.round(c.jumpResetWidth * scale))); c.jumpResetY = clamp(y, 0, Math.max(0, height - Math.round(24 * scale))); }
+            default -> { return false; }
+        }
+        return true;
+    }
+
     private int scoreboardBaseHeight() {
         return HudFabricRenderer.scoreboardSize(MinecraftClient.getInstance(), HudFabricClient.config, width)[1];
     }
@@ -1182,6 +1204,7 @@ public final class HudFabricConfigScreen extends Screen {
                 addSlider(x, cy += 24, w, "slider.scale", c.scoreboardScale, .5f, 2.5f, v -> c.scoreboardScale = v);
                 addSlider(x, cy += 24, w, "slider.board_radius", c.scoreboardRadius, 0, 12, v -> c.scoreboardRadius = Math.round(v));
                 addToggle(x, cy += 24, w, "toggle.server_colors", c.scoreboardServerColors, v -> c.scoreboardServerColors = v);
+                addToggle(x, cy += 24, w, "toggle.scoreboard_auto_width", c.scoreboardAutoWidth, v -> c.scoreboardAutoWidth = v);
             }
             case STATS -> {
                 addToggle(x, cy, w, "toggle.stats", c.statsEnabled, v -> c.statsEnabled = v);
@@ -1477,7 +1500,7 @@ public final class HudFabricConfigScreen extends Screen {
     private boolean paintPixel(double mx,double my,boolean erase) { int cell=pixelCell(), gx=pixelX(), gy=pixelY(); if(!inside(mx,my,gx,gy,cell*17,cell*17)) return false; int x=(int)(mx-gx)/cell,y=(int)(my-gy)/cell; HudFabricConfig c=HudFabricClient.config; c.crosshairPixels[y*17+x]=erase?0:c.crosshairBrushColor; c.crosshairMode=HudFabricConfig.CROSSHAIR_PIXELS; c.customCrosshair=true; return true; }
     private boolean selectPixelPalette(double mx,double my) { int cell=pixelCell(),gx=pixelX(),gy=pixelY(),px=gx+(17*cell-8*17)/2,py=gy+17*cell+12;int[] colors={BLUE,0xFF63A8FF,0xFFB58AFF,0xFF77E39B,0xFFFF6B7A,0xFFFFC857,0xFFF2F8FA,0xFF202A36};for(int i=0;i<8;i++)if(inside(mx,my,px+(i%8)*17,py+(i/8)*17,14,14)){HudFabricClient.config.crosshairBrushColor=colors[i];HudFabricClient.config.save();return true;}return false;}
     private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
-        return mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height;
+        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
     private static int alpha(int color) {
