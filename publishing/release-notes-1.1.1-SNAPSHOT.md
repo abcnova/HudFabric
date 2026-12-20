@@ -1,4 +1,4 @@
-# HudFabric 1.1.1-11-SNAPSHOT
+# HudFabric 1.1.1-SNAPSHOT
 
 Private beta. No release has been published.
 
@@ -14,6 +14,6 @@ Private beta. No release has been published.
 
 ## Verification
 - All 18 source targets built with Gradle 9.9.4 and JDK 21 or 25.
-- Ten grouped runtime JARs checked for Fabric metadata and SHA-256.
+- Ten grouped runtime JARs checked for matching numbered Fabric metadata and SHA-256.
 - Standalone settings import/export, migration and server-profile round trips passed using isolated test stubs.
 - Client game-test sources compiled for 26.3 and 26.4. No live game or visual test was run for this build.
