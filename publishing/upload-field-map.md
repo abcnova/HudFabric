@@ -2,7 +2,7 @@
 
 Channel: Beta · Loader: Fabric · Environment: Client
 
-Use the [current JAR matrix](jar-matrix-1.1.1-SNAPSHOT.md) and [checksums](../artifacts/1.1.1-SNAPSHOT-grouped/SHA256SUMS.txt). Upload in ascending Minecraft order. Each filename and embedded version use one matching group index. Use the same complete release notes for each file.
+Use the [current JAR matrix](jar-matrix-1.1.1-SNAPSHOT.md) and [checksums](../artifacts/1.1.1-SNAPSHOT/SHA256SUMS.txt). Upload in ascending Minecraft order. Each filename and embedded version use one matching group index. Use the same complete release notes for each file.
 
 | Version | Title |
 | --- | --- |

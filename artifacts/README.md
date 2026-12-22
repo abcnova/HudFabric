@@ -2,7 +2,7 @@
 
 ## Current beta
 
-[HudFabric 1.1.1 Snapshot Beta](1.1.1-SNAPSHOT-grouped/) contains ten grouped Fabric JARs and SHA256SUMS.txt. See the [Minecraft matrix](../publishing/jar-matrix-1.1.1-SNAPSHOT.md) and [GitHub prerelease](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1-SNAPSHOT).
+[HudFabric 1.1.1 Snapshot Beta](1.1.1-SNAPSHOT/) contains ten grouped Fabric JARs and SHA256SUMS.txt. See the [Minecraft matrix](../publishing/jar-matrix-1.1.1-SNAPSHOT.md) and [GitHub prerelease](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1-SNAPSHOT).
 
 ## Stable and historical builds
 

@@ -5,7 +5,7 @@ The source tree contains an independent Gradle project per Minecraft target unde
 - Use JDK 21 for Minecraft 1.21.x and JDK 25 for Minecraft 26.x.
 - Build a target with gradle -p versions/<target> clean build. For example, gradle -p versions/26.4 clean build.
 - See [the current JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) for the representative source target of each group.
-- The ten verified beta JARs and checksums are in [artifacts/1.1.1-SNAPSHOT-grouped](artifacts/1.1.1-SNAPSHOT-grouped).
+- The ten verified beta JARs and checksums are in [artifacts/1.1.1-SNAPSHOT](artifacts/1.1.1-SNAPSHOT).
 
 Use one sequential group index in both the filename and fabric.mod.json, followed by -SNAPSHOT for beta builds. Verify the embedded version, Minecraft range and SHA-256 before publishing. Keep stable and beta artifacts separate.
 

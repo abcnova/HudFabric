@@ -13,4 +13,4 @@
 | 9 | 26.3 | 26.3 | HudFabric-1.1.1-9-SNAPSHOT-26.3.jar |
 | 10 | 26.4 | 26.4 | HudFabric-1.1.1-10-SNAPSHOT-26.4.jar |
 
-Final runtime JARs and SHA256SUMS.txt are in artifacts/1.1.1-SNAPSHOT-grouped.
+Final runtime JARs and SHA256SUMS.txt are in artifacts/1.1.1-SNAPSHOT.

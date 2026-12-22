@@ -24,18 +24,18 @@ Choose the JAR matching your Minecraft version. These are beta builds. Each grou
 
 | Minecraft | JAR |
 | --- | --- |
-| 1.21–1.21.1 | [HudFabric-1.1.1-1-SNAPSHOT-1.21-1.21.1.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-1-SNAPSHOT-1.21-1.21.1.jar) |
-| 1.21.2–1.21.5 | [HudFabric-1.1.1-2-SNAPSHOT-1.21.2-1.21.5.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-2-SNAPSHOT-1.21.2-1.21.5.jar) |
-| 1.21.6–1.21.7 | [HudFabric-1.1.1-3-SNAPSHOT-1.21.6-1.21.7.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-3-SNAPSHOT-1.21.6-1.21.7.jar) |
-| 1.21.8 | [HudFabric-1.1.1-4-SNAPSHOT-1.21.8.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-4-SNAPSHOT-1.21.8.jar) |
-| 1.21.9–1.21.10 | [HudFabric-1.1.1-5-SNAPSHOT-1.21.9-1.21.10.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-5-SNAPSHOT-1.21.9-1.21.10.jar) |
-| 1.21.11 | [HudFabric-1.1.1-6-SNAPSHOT-1.21.11.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-6-SNAPSHOT-1.21.11.jar) |
-| 26.1–26.1.2 | [HudFabric-1.1.1-7-SNAPSHOT-26.1-26.1.2.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-7-SNAPSHOT-26.1-26.1.2.jar) |
-| 26.2 | [HudFabric-1.1.1-8-SNAPSHOT-26.2.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-8-SNAPSHOT-26.2.jar) |
-| 26.3 | [HudFabric-1.1.1-9-SNAPSHOT-26.3.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-9-SNAPSHOT-26.3.jar) |
-| 26.4 | [HudFabric-1.1.1-10-SNAPSHOT-26.4.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-10-SNAPSHOT-26.4.jar) |
+| 1.21–1.21.1 | [HudFabric-1.1.1-1-SNAPSHOT-1.21-1.21.1.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-1-SNAPSHOT-1.21-1.21.1.jar) |
+| 1.21.2–1.21.5 | [HudFabric-1.1.1-2-SNAPSHOT-1.21.2-1.21.5.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-2-SNAPSHOT-1.21.2-1.21.5.jar) |
+| 1.21.6–1.21.7 | [HudFabric-1.1.1-3-SNAPSHOT-1.21.6-1.21.7.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-3-SNAPSHOT-1.21.6-1.21.7.jar) |
+| 1.21.8 | [HudFabric-1.1.1-4-SNAPSHOT-1.21.8.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-4-SNAPSHOT-1.21.8.jar) |
+| 1.21.9–1.21.10 | [HudFabric-1.1.1-5-SNAPSHOT-1.21.9-1.21.10.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-5-SNAPSHOT-1.21.9-1.21.10.jar) |
+| 1.21.11 | [HudFabric-1.1.1-6-SNAPSHOT-1.21.11.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-6-SNAPSHOT-1.21.11.jar) |
+| 26.1–26.1.2 | [HudFabric-1.1.1-7-SNAPSHOT-26.1-26.1.2.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-7-SNAPSHOT-26.1-26.1.2.jar) |
+| 26.2 | [HudFabric-1.1.1-8-SNAPSHOT-26.2.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-8-SNAPSHOT-26.2.jar) |
+| 26.3 | [HudFabric-1.1.1-9-SNAPSHOT-26.3.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-9-SNAPSHOT-26.3.jar) |
+| 26.4 | [HudFabric-1.1.1-10-SNAPSHOT-26.4.jar](artifacts/1.1.1-SNAPSHOT/HudFabric-1.1.1-10-SNAPSHOT-26.4.jar) |
 
-[SHA256SUMS](artifacts/1.1.1-SNAPSHOT-grouped/SHA256SUMS.txt) · [JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) · [Release notes](publishing/release-notes-1.1.1-SNAPSHOT.md)
+[SHA256SUMS](artifacts/1.1.1-SNAPSHOT/SHA256SUMS.txt) · [JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) · [Release notes](publishing/release-notes-1.1.1-SNAPSHOT.md)
 
 Fabric Loader and Fabric API are required. Mod Menu is optional. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x.
 

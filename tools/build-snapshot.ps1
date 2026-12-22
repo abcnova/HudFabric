@@ -6,7 +6,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if (!$OutputPath) { $OutputPath = Join-Path $root 'artifacts/1.1.1-SNAPSHOT-grouped' }
+if (!$OutputPath) { $OutputPath = Join-Path $root 'artifacts/1.1.1-SNAPSHOT' }
 $OutputPath = [IO.Path]::GetFullPath($OutputPath)
 if (Test-Path -LiteralPath $OutputPath) { throw "Output already exists: $OutputPath" }
 $groups = @(
