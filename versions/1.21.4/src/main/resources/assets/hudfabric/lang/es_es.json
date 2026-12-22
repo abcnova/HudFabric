@@ -297,5 +297,6 @@
   "hudfabric.share.cancelled": "Cancelado – sin cambios",
   "hudfabric.share.invalid": "No es un archivo válido de HudFabric – sin cambios",
   "hudfabric.share.folder_locked": "Carpeta protegida contra escritura – nada guardado",
-  "hudfabric.share.import_error": "Error al importar – sin cambios"
+  "hudfabric.share.import_error": "Error al importar – sin cambios",
+  "hudfabric.toggle.scoreboard_auto_width": "Ancho automático del marcador"
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+
+## 1.1.1 Snapshot Beta
+
+- Move HUD modules from their body and resize from the corner handle.
+- Keep previews within screen edges and give the opaque editor footer and buttons click priority.
+- Automatically size long server scoreboards while retaining manual width control.
+- Preserve full module settings in newly saved server profiles.
+- Apply config migration in one write and protect newer config schemas.
+
+Ten grouped builds cover Minecraft 1.21 through 26.4. All 18 source targets built; standalone checks passed using isolated stubs. Live client, visual and multiplayer tests remain outstanding.
+
+[Beta downloads](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1-SNAPSHOT) · [JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
 ## 1.1.0
 
 HudFabric 1.1.0 is the stable release of the redesigned HUD editor. The same changelog applies to all ten grouped JARs; choose the file matching your Minecraft version.

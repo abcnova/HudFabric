@@ -15,6 +15,14 @@ counter, and a movable in-game note board.
 [Source code](https://github.com/abcnova/HudFabric) ·
 [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
+
+## 1.1.1 Snapshot Beta
+
+The optional [1.1.1 Snapshot Beta](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1-SNAPSHOT) improves HUD editor dragging and resizing, screen-edge positioning, scoreboard sizing and server-profile persistence. The stable release remains 1.1.0.
+
+Download one of the ten grouped JARs matching your Minecraft version. The exact mapping and checksums are listed in the [JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) and [SHA256SUMS](artifacts/1.1.1-SNAPSHOT-grouped/SHA256SUMS.txt). Fabric Loader and Fabric API are required. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x.
+
+All 18 source targets built. Standalone import/export, migration and profile checks passed with isolated stubs. Live client, visual and multiplayer tests remain outstanding.
 ## Highlights
 
 - Redesigned, responsive HUD editor with local named HUD profiles
