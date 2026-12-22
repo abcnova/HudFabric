@@ -4,97 +4,49 @@
 
 # HudFabric
 
-HudFabric is a client-side Fabric HUD mod by **Nova** (**ABC_Nova**). It provides a clean,
-modular editor for the scoreboard, FPS/ping, coordinates and biome, potion
-effects, CPS, crosshair, block outline, armor/tool durability, an inventory
-counter, and a movable in-game note board.
+HudFabric is a client-side Fabric HUD mod by **Nova (ABC_Nova)**. It provides a configurable in-game editor, local HUD profiles, customizable modules and privacy-safe settings sharing. No server installation is required.
 
-[Download on Modrinth](https://modrinth.com/mod/hudfabric) ·
-[Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/hudfabric) ·
-[HudFabric 1.1.0](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) ·
-[Source code](https://github.com/abcnova/HudFabric) ·
-[Report an issue](https://github.com/abcnova/HudFabric/issues)
-
+[1.1.1 Snapshot Beta](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1-SNAPSHOT) · [Stable 1.1.0](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) · [Modrinth](https://modrinth.com/mod/hudfabric) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/hudfabric) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
 ## 1.1.1 Snapshot Beta
 
-The optional [1.1.1 Snapshot Beta](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1-SNAPSHOT) improves HUD editor dragging and resizing, screen-edge positioning, scoreboard sizing and server-profile persistence. The stable release remains 1.1.0.
+The optional beta improves editor movement, scoreboard sizing and settings persistence.
 
-Download one of the ten grouped JARs matching your Minecraft version. The exact mapping and checksums are listed in the [JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) and [SHA256SUMS](artifacts/1.1.1-SNAPSHOT-grouped/SHA256SUMS.txt). Fabric Loader and Fabric API are required. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x.
+- Move HUD modules by dragging their body and resize them using the corner handle.
+- Keep previews within screen edges with consistent dimensions and give the editor footer and buttons click priority.
+- Automatically size long server scoreboards or set the width manually.
+- Save complete module settings in new server profiles and protect newer config schemas during migration.
+- Use the redesigned editor, local profile import/export, share codes, pixel-art crosshair editor, reference image HUD, Coordinates/Biome readouts, CPS/keystrokes, armor and tool durability, totem and arrow counters, and the personal note board.
 
-All 18 source targets built. Standalone import/export, migration and profile checks passed with isolated stubs. Live client, visual and multiplayer tests remain outstanding.
-## Highlights
+## Download and compatibility
 
-- Redesigned, responsive HUD editor with local named HUD profiles
-- Privacy-safe JSON settings import/export and share codes that exclude server details and personal notes
-- Pixel-art crosshair editor with local image import, plus an optional building-reference image HUD
-- New Coordinates/Biome readouts, configurable HUD modules, optional quick-toggle keys, and expanded CPS/keystrokes
-- Scoreboard editor dragging keeps the board width stable; resize only through its corner handle.
-- Ten grouped JARs cover 18 Minecraft targets from 1.21 through 26.4
+Choose the JAR matching your Minecraft version. These are beta builds. Each group has one numbered snapshot version.
 
-See the [1.1.0 changelog](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) for the full feature list.
-
-- Movable and scalable HUD modules
-- Reset controls for individual modules, the crosshair, extra settings, and the full configuration
-- Compact color editing for narrower GUI sizes
-- Per-module colors, width, scale, and corner radius
-- Custom scoreboard with server formatting support
-- Potion effect timers and optional vanilla-effect suppression
-- CPS display and custom crosshair
-- Jump Reset Indicator with combat-only timing feedback
-- Armor/tool durability panel
-- Optional hotbar-style armor widget with left/right placement
-- Bar, numeric, or percentage durability display
-- Low-durability warning threshold
-- Optional armor-break warning (disabled by default)
-- Totem and active-arrow counter
-- Editable, movable in-game note board with a Minecraft-style wood frame, cork backing, pinned paper and ruled writing lines (personal/client-side)
-- Server-specific profiles and settings migration
-- Auto-respawn and auto-reconnect helpers
-- Copyable, privacy-safe settings codes for sharing in Discord; imports preserve local server profiles
-- Repositionable pause-menu HUD Editor button with a pencil control and configurable Right Alt keybind
-- Independent armor hotbar slots use Minecraft's vanilla hotbar sprite, including resource-pack overrides
-- Fixed Minecraft 26.3 HUD dragging by matching SDL3's left mouse-button value; the automated client test verifies the updated module coordinates
-- Replaced the generic note panel with a Minecraft-inspired pinned noticeboard design across the supported versions
-- Fixed effects HUD crashes when a modded status-effect icon path contains characters Minecraft rejects; the icon is skipped while the effect name and duration remain visible
-
-## Supported Minecraft versions
-
-All ten artifacts are **HudFabric 1.1.0** release builds. The number after `1.1.0-` identifies the build group.
-
-| Minecraft versions | Release artifact |
+| Minecraft | JAR |
 | --- | --- |
-| 1.21–1.21.1 | `HudFabric-1.1.0-1-1.21-1.21.1.jar` |
-| 1.21.2–1.21.5 | `HudFabric-1.1.0-2-1.21.2-1.21.5.jar` |
-| 1.21.6–1.21.7 | `HudFabric-1.1.0-3-1.21.6-1.21.7.jar` |
-| 1.21.8 | `HudFabric-1.1.0-4-1.21.8.jar` |
-| 1.21.9–1.21.10 | `HudFabric-1.1.0-5-1.21.9-1.21.10.jar` |
-| 1.21.11 | `HudFabric-1.1.0-6-1.21.11.jar` |
-| 26.1–26.1.2 | `HudFabric-1.1.0-7-26.1-26.1.2.jar` |
-| 26.2 | `HudFabric-1.1.0-8-26.2.jar` |
-| 26.3 | `HudFabric-1.1.0-9-26.3.jar` |
-| 26.4 | `HudFabric-1.1.0-10-26.4.jar` |
+| 1.21–1.21.1 | [HudFabric-1.1.1-1-SNAPSHOT-1.21-1.21.1.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-1-SNAPSHOT-1.21-1.21.1.jar) |
+| 1.21.2–1.21.5 | [HudFabric-1.1.1-2-SNAPSHOT-1.21.2-1.21.5.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-2-SNAPSHOT-1.21.2-1.21.5.jar) |
+| 1.21.6–1.21.7 | [HudFabric-1.1.1-3-SNAPSHOT-1.21.6-1.21.7.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-3-SNAPSHOT-1.21.6-1.21.7.jar) |
+| 1.21.8 | [HudFabric-1.1.1-4-SNAPSHOT-1.21.8.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-4-SNAPSHOT-1.21.8.jar) |
+| 1.21.9–1.21.10 | [HudFabric-1.1.1-5-SNAPSHOT-1.21.9-1.21.10.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-5-SNAPSHOT-1.21.9-1.21.10.jar) |
+| 1.21.11 | [HudFabric-1.1.1-6-SNAPSHOT-1.21.11.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-6-SNAPSHOT-1.21.11.jar) |
+| 26.1–26.1.2 | [HudFabric-1.1.1-7-SNAPSHOT-26.1-26.1.2.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-7-SNAPSHOT-26.1-26.1.2.jar) |
+| 26.2 | [HudFabric-1.1.1-8-SNAPSHOT-26.2.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-8-SNAPSHOT-26.2.jar) |
+| 26.3 | [HudFabric-1.1.1-9-SNAPSHOT-26.3.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-9-SNAPSHOT-26.3.jar) |
+| 26.4 | [HudFabric-1.1.1-10-SNAPSHOT-26.4.jar](artifacts/1.1.1-SNAPSHOT-grouped/HudFabric-1.1.1-10-SNAPSHOT-26.4.jar) |
 
-## Source layout
+[SHA256SUMS](artifacts/1.1.1-SNAPSHOT-grouped/SHA256SUMS.txt) · [JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) · [Release notes](publishing/release-notes-1.1.1-SNAPSHOT.md)
 
-- `versions/` – version-specific source projects for every supported game version
-- `artifacts/1.1.0` – the ten grouped release JARs and `SHA256SUMS.txt`
-- `publishing/jar-matrix-1.1.0.md` – compatibility and package verification notes
+Fabric Loader and Fabric API are required. Mod Menu is optional. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x.
 
-## Building
+## Verification
 
-Use Java 21 for Minecraft 1.21.x and Java 25 for Minecraft 26.x. Run the
-Gradle `build` task inside the matching version directory.
+All 18 source targets built. Ten grouped JARs were checked for Fabric metadata and SHA-256. Standalone import/export, migration and server-profile checks passed with isolated stubs. Client game-test sources compiled for 26.3 and 26.4. Live client, visual and multiplayer tests remain outstanding.
 
-## Privacy
+## Source and building
 
-The public creator name is **Nova**; the public account handle is **ABC_Nova**. No private
-profile information is required by the mod.
+The version-specific Gradle projects are under [versions](versions). The [artifact index](artifacts/README.md) lists current and historical builds. See [BUILDING.md](BUILDING.md) for build commands and [CHANGELOG.md](CHANGELOG.md) for release history.
 
-The note board is personal and saved in the local client configuration; it is
-not synchronized to other players or the server.
+## Privacy and license
 
-## License
-
-HudFabric is available under the MIT License, with copyright credited to **Nova (ABC_Nova)**. See `THIRD_PARTY_NOTICES.md` for
-credits related to referenced open-source projects.
+Shared settings exclude server-specific profiles and personal notes. The note board is stored locally. HudFabric is licensed under MIT, copyright **Nova (ABC_Nova)**. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,26 +1,25 @@
 # HudFabric
 
-HudFabric 1.1.0 brings a redesigned client-side Fabric HUD editor and customizable HUD modules.
+HudFabric is a client-side Fabric HUD mod by **Nova (ABC_Nova)**. It provides a configurable in-game editor, local HUD profiles, customizable modules and privacy-safe settings sharing. No server installation is required.
 
-Maintained by **Nova** ([ABC_Nova on GitHub](https://github.com/abcnova)).
+[GitHub source](https://github.com/abcnova/HudFabric) · [1.1.1 Snapshot Beta](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1-SNAPSHOT) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
-[GitHub source](https://github.com/abcnova/HudFabric) · [1.1.0 release](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
+## 1.1.1 Snapshot Beta
 
-## Highlights in 1.1.0
-
-- Redesigned, responsive settings editor with local named HUD profiles.
-- Import and export validated local JSON settings, or share settings codes. Server addresses/profiles and personal Note Board text stay local and are excluded from shared presets.
-- Draw and customize a pixel-art crosshair; import PNG, JPG, GIF (first frame), or BMP images locally.
-- Add an optional building-reference image to the HUD. Imported image data remains in the local client configuration.
-- Extend Coordinates/Biome with optional world-time, light, direction, and independently selectable rows.
-- Expand CPS with optional WASD/Space keystrokes, pressed-state colors, and display controls.
-- Use nine optional, unbound quick toggles for HUD modules; configure them in Minecraft Controls.
-- Reliable per-profile saving, working settings export/import through the system file dialog, improved profile editing, Note Board navigation, screen-aware HUD visibility, config migration, and compact-window layouts.
+- Move HUD modules by dragging their body and resize them using the corner handle.
+- Keep previews within screen edges with consistent dimensions and give the editor footer and buttons click priority.
+- Automatically size long server scoreboards or set the width manually.
+- Save complete module settings in new server profiles and protect newer config schemas during migration.
+- Use the redesigned editor, local profile import/export, share codes, pixel-art crosshair editor, reference image HUD, Coordinates/Biome readouts, CPS/keystrokes, armor and tool durability, totem and arrow counters, and the personal note board.
 
 ## Compatibility
 
-Ten grouped JARs cover 18 Minecraft targets from 1.21 through 1.21.11 and 26.1 through 26.4. Choose the file matching your Minecraft version. Fabric Loader and Fabric API are required. Mod Menu is optional. Use Java 21 for Minecraft 1.21.x and Java 25 for Minecraft 26.x.
+Ten grouped JARs cover 18 Minecraft targets from 1.21 through 26.4. Choose the matching file in the [JAR matrix](jar-matrix-1.1.1-SNAPSHOT.md). Fabric Loader and Fabric API are required. Mod Menu is optional. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x.
+
+## Verification
+
+All 18 source targets built. Ten grouped JARs were checked for Fabric metadata and SHA-256. Standalone import/export, migration and server-profile checks passed with isolated stubs. Client game-test sources compiled for 26.3 and 26.4. Live client, visual and multiplayer tests remain outstanding.
 
 ## License and languages
 
-HudFabric is open source under the MIT License. Copyright © 2026 Nova (ABC_Nova). English, German, French, and Spanish are included; other Minecraft languages use the English fallback.
+HudFabric is open source under the MIT License. Copyright © 2026 Nova (ABC_Nova). English, German, French and Spanish are included, with English fallback for other Minecraft languages.

@@ -1,1 +1,1 @@
-Client-side Fabric HUD by Nova (ABC_Nova) with a configurable editor and privacy-safe layout sharing; MIT licensed for Minecraft 1.21–26.4.
+Client-side Fabric HUD by Nova (ABC_Nova) for Minecraft 1.21–26.4. Configurable HUD editor, local profiles and privacy-safe sharing. 1.1.1 Snapshot Beta. MIT License.
