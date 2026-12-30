@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "dev.nova.hudfabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "InGameHudMixin",
+    "ConnectScreenMixin",
+    "InventoryEffectsMixin",
+    "LivingEntityMixin",
+    "MouseMixin",
+    "WorldRendererMixin",
+    "KeyMappingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

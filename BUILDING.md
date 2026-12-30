@@ -1,12 +1,12 @@
-# Building HudFabric 1.1.1 Snapshot Beta
+# Building HudFabric 1.1.1
 
-The source tree contains an independent Gradle project per Minecraft target under versions/.
+Each Minecraft source target lives in its own Gradle project under versions/.
 
-- Use JDK 21 for Minecraft 1.21.x and JDK 25 for Minecraft 26.x.
-- Build a target with gradle -p versions/<target> clean build. For example, gradle -p versions/26.4 clean build.
-- See [the current JAR matrix](publishing/jar-matrix-1.1.1-SNAPSHOT.md) for the representative source target of each group.
-- The ten verified beta JARs and checksums are in [artifacts/1.1.1-SNAPSHOT](artifacts/1.1.1-SNAPSHOT).
+- Run Java 25 for these builds. Minecraft 1.21 targets compile to Java 21 bytecode.
+- Build and verify all exact Minecraft targets with tools/build-release.ps1.
+- The script stores the 19 independently built target JARs and logs under verification/1.1.1-release/exact-target-builds.
+- Package only adjacent targets with identical compiled payloads using tools/package-release-groups.ps1.
+- The final twelve release JARs and SHA256SUMS.txt are in artifacts/1.1.1.
+- See publishing/jar-matrix-1.1.1.md for the compatibility groups.
 
-Use one sequential group index in both the filename and fabric.mod.json, followed by -SNAPSHOT for beta builds. Verify the embedded version, Minecraft range and SHA-256 before publishing. Keep stable and beta artifacts separate.
-
-All 18 source targets built. Ten grouped JARs were checked for Fabric metadata and SHA-256. Standalone import/export, migration and server-profile checks passed with isolated stubs. Client game-test sources compiled for 26.3 and 26.4. Live client, visual and multiplayer tests remain outstanding.
+Both scripts refuse to overwrite existing output. Keep the 1.1.1-SNAPSHOT artifacts in their historical folder.

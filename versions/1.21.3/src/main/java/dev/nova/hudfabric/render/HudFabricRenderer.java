@@ -560,18 +560,22 @@ public final class HudFabricRenderer {
         int[] size = scoreboardSize(client, config, context.getScaledWindowWidth());
         int width = size[0], height = size[1];
         Draw.pushMatrix(context);
-        Draw.translate(context, config.scoreboardX, config.scoreboardY);
-        Draw.scale(context, config.scoreboardScale, config.scoreboardScale);
+        float scale = Math.max(0.5f, Math.min(2.5f, config.scoreboardScale));
+        int maxX = Math.max(0, context.getScaledWindowWidth() - (int) Math.ceil(width * scale));
+        int maxY = Math.max(0, context.getScaledWindowHeight() - (int) Math.ceil(height * scale));
+        Draw.translate(context, Math.max(0, Math.min(config.scoreboardX, maxX)), Math.max(0, Math.min(config.scoreboardY, maxY)));
+        Draw.scale(context, scale, scale);
         drawBoard(context, config, width, height);
         Text title = trimComponentToWidth(textRenderer, boardTitle(client), width - 16);
         Draw.text(context, textRenderer, title, (width - textRenderer.getWidth(title)) / 2, 5, config.scoreboardTitle);
         int y = 20;
         for (BoardRow row : rows) {
-            int scoreW = textRenderer.getWidth(row.score());
-            Draw.text(context, textRenderer, row.score(), width - 8 - scoreW, y, config.scoreboardText);
-            int nameSpace = width - 16 - scoreW - 8;
-            if (config.scoreboardServerColors) Draw.text(context, textRenderer, trimComponentToWidth(textRenderer, row.name(), nameSpace), 8, y, config.scoreboardText);
-            else Draw.text(context, textRenderer, trimToWidth(textRenderer, row.name().getString(), nameSpace), 8, y, config.scoreboardText);
+            Text score = trimComponentToWidth(textRenderer, row.score(), Math.max(1, width / 2 - 8));
+            int scoreW = textRenderer.getWidth(score);
+            if (scoreW > 0) Draw.text(context, textRenderer, score, width - 8 - scoreW, y, config.scoreboardText);
+            int nameSpace = Math.max(0, width - 16 - scoreW - 8);
+            Text name = config.scoreboardServerColors ? row.name() : withoutTextColors(row.name());
+            if (nameSpace > 0) Draw.text(context, textRenderer, trimComponentToWidth(textRenderer, name, nameSpace), 8, y, config.scoreboardText);
             y += 11;
         }
         Draw.popMatrix(context);
@@ -608,10 +612,20 @@ public final class HudFabricRenderer {
         return result;
     }
 
+    private static Text withoutTextColors(Text original) {
+        net.minecraft.text.MutableText result = Text.empty();
+        original.visit((style, segment) -> {
+            if (!segment.isEmpty()) result.append(Text.literal(segment).setStyle(style.withColor((net.minecraft.text.TextColor) null)));
+            return java.util.Optional.<Void>empty();
+        }, net.minecraft.text.Style.EMPTY);
+        return result;
+    }
+
     private static Text trimComponentToWidth(TextRenderer textRenderer, Text value, int maxWidth) {
         if (textRenderer.getWidth(value) <= maxWidth) return value;
         net.minecraft.text.MutableText result = Text.empty();
-        int[] remaining = {Math.max(8, maxWidth)};
+        if (maxWidth <= 0) return Text.empty();
+        int[] remaining = {maxWidth};
         value.visit((style, segment) -> {
             if (remaining[0] <= 0) return java.util.Optional.empty();
             String part = textRenderer.getWidth(segment) <= remaining[0] ? segment : trimToWidth(textRenderer, segment, remaining[0]);

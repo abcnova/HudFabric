@@ -562,18 +562,22 @@ public final class HudFabricRenderer {
         int[] size = scoreboardSize(client, config, context.guiWidth());
         int width = size[0], height = size[1];
         context.pose().pushMatrix();
-        context.pose().translate(config.scoreboardX, config.scoreboardY);
-        context.pose().scale(config.scoreboardScale, config.scoreboardScale);
+        float scale = Math.max(0.5f, Math.min(2.5f, config.scoreboardScale));
+        int maxX = Math.max(0, context.guiWidth() - (int) Math.ceil(width * scale));
+        int maxY = Math.max(0, context.guiHeight() - (int) Math.ceil(height * scale));
+        context.pose().translate(Math.max(0, Math.min(config.scoreboardX, maxX)), Math.max(0, Math.min(config.scoreboardY, maxY)));
+        context.pose().scale(scale, scale);
         drawBoard(context, config, width, height);
         Component title = trimComponentToWidth(font, boardTitle(client), width - 16);
         context.text(font, title, (width - font.width(title)) / 2, 5, config.scoreboardTitle);
         int y = 20;
         for (BoardRow row : rows) {
-            int scoreW = font.width(row.score());
-            context.text(font, row.score(), width - 8 - scoreW, y, config.scoreboardText);
-            int nameSpace = width - 16 - scoreW - 8;
-            if (config.scoreboardServerColors) context.text(font, trimComponentToWidth(font, row.name(), nameSpace), 8, y, config.scoreboardText);
-            else context.text(font, trimToWidth(font, row.name().getString(), nameSpace), 8, y, config.scoreboardText);
+            Component score = trimComponentToWidth(font, row.score(), Math.max(1, width / 2 - 8));
+            int scoreW = font.width(score);
+            if (scoreW > 0) context.text(font, score, width - 8 - scoreW, y, config.scoreboardText);
+            int nameSpace = Math.max(0, width - 16 - scoreW - 8);
+            Component name = config.scoreboardServerColors ? row.name() : withoutTextColors(row.name());
+            if (nameSpace > 0) context.text(font, trimComponentToWidth(font, name, nameSpace), 8, y, config.scoreboardText);
             y += 11;
         }
         context.pose().popMatrix();
@@ -610,10 +614,20 @@ public final class HudFabricRenderer {
         return result;
     }
 
+    private static Component withoutTextColors(Component original) {
+        net.minecraft.network.chat.MutableComponent result = Component.empty();
+        original.visit((style, segment) -> {
+            if (!segment.isEmpty()) result.append(Component.literal(segment).withStyle(style.withColor((net.minecraft.network.chat.TextColor) null)));
+            return java.util.Optional.<Void>empty();
+        }, null, net.minecraft.network.chat.Style.EMPTY);
+        return result;
+    }
+
     private static Component trimComponentToWidth(Font font, Component value, int maxWidth) {
         if (font.width(value) <= maxWidth) return value;
         net.minecraft.network.chat.MutableComponent result = Component.empty();
-        int[] remaining = {Math.max(8, maxWidth)};
+        if (maxWidth <= 0) return Component.empty();
+        int[] remaining = {maxWidth};
         value.visit((style, segment) -> {
             if (remaining[0] <= 0) return java.util.Optional.empty();
             String part = font.width(segment) <= remaining[0] ? segment : trimToWidth(font, segment, remaining[0]);

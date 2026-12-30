@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 1.1.1
+
+- Improved scoreboard clipping, screen-edge positioning, and resource-pack glyph and font-style handling.
+- Added a Minecraft 26.4.1 build. The independently compiled 26.4 and 26.4.1 payloads match and use one JAR.
+- Built 19 exact targets and packaged 11 payload-verified compatibility groups after normalizing locale JSON key order.
 ## 1.1.1 Snapshot Beta
 
 - Move HUD modules from their body and resize from the corner handle.
