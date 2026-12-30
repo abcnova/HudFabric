@@ -6,7 +6,7 @@
 
 HudFabric is a client-side Fabric HUD mod by **Nova (ABC_Nova)**. It provides a configurable in-game editor, local HUD profiles, customizable modules and privacy-safe settings sharing. No server installation is required.
 
-[HudFabric 1.1.1 release build](artifacts/1.1.1/) · [Stable 1.1.0](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) · [Modrinth](https://modrinth.com/mod/hudfabric) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/hudfabric) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
+[HudFabric 1.1.1](https://github.com/abcnova/HudFabric/releases/tag/v1.1.1) · [Stable 1.1.0](https://github.com/abcnova/HudFabric/releases/tag/v1.1.0) · [Modrinth](https://modrinth.com/mod/hudfabric) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/hudfabric) · [Report an issue](https://github.com/abcnova/HudFabric/issues)
 
 ## 1.1.1 Release
 
@@ -44,3 +44,4 @@ The version-specific Gradle projects are under [versions](versions). The [artifa
 ## Privacy and license
 
 Shared settings exclude server-specific profiles and personal notes. The note board is stored locally. HudFabric is licensed under MIT, copyright **Nova (ABC_Nova)**. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
